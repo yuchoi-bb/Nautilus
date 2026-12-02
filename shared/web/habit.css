@@ -1,0 +1,213 @@
+/* 습관 기록 화면. Tosker 웹과 Nautilus 웹이 같이 쓴다. */
+
+.hb-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hb-muted {
+  color: var(--hb-muted, #78748a);
+  font-size: 13px;
+  margin: 0;
+}
+
+.hb-error {
+  color: var(--hb-error, #c62828);
+  font-size: 13px;
+  margin: 0;
+}
+
+.hb-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hb-icon,
+.hb-secondary,
+.hb-primary {
+  border-radius: 10px;
+  border: 1px solid var(--hb-line, #ddd8e8);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 6px 12px;
+}
+
+.hb-primary {
+  background: var(--hb-accent, #6750a4);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* ── 격자 ── */
+
+.hb-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.hb-names {
+  flex: 0 0 auto;
+  width: 96px;
+}
+
+.hb-spacer {
+  height: 26px;
+}
+
+.hb-name {
+  height: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.hb-name-text {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hb-count {
+  font-size: 9px;
+  color: var(--hb-muted, #78748a);
+}
+
+.hb-days {
+  overflow-x: auto;
+  flex: 1 1 auto;
+}
+
+.hb-row {
+  display: flex;
+}
+
+.hb-day-head,
+.hb-cell {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.hb-day-head {
+  color: var(--hb-muted, #78748a);
+}
+
+/* 토·일은 달력처럼 파랑·빨강 */
+.hb-day-head.sat,
+.hb-cell.sat,
+.hb-written-day.sat {
+  color: #1565c0;
+}
+
+.hb-day-head.sun,
+.hb-cell.sun,
+.hb-written-day.sun {
+  color: #c62828;
+}
+
+.hb-day-head.today {
+  color: var(--hb-accent, #6750a4);
+  font-weight: 700;
+}
+
+.hb-cell {
+  margin: 1px;
+  width: 24px;
+  height: 24px;
+  border: 0.5px solid var(--hb-line, #ddd8e8);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0;
+}
+
+.hb-cell.today {
+  background: color-mix(in srgb, var(--hb-accent, #6750a4) 8%, transparent);
+}
+
+.hb-cell.done {
+  color: #2e7d32;
+}
+
+.hb-cell.skipped {
+  color: #c62828;
+}
+
+/* 아직 오지 않은 날은 누를 수 없다 */
+.hb-cell.future {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ── 한 줄 일기 ── */
+
+.hb-journal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hb-journal-days .hb-cell.picked {
+  background: var(--hb-accent, #6750a4);
+  color: #fff;
+}
+
+.hb-journal-days .hb-cell.written {
+  background: color-mix(in srgb, var(--hb-accent, #6750a4) 18%, transparent);
+}
+
+.hb-journal-edit {
+  display: flex;
+  gap: 6px;
+}
+
+.hb-input {
+  flex: 1 1 auto;
+  border-radius: 10px;
+  border: 1px solid var(--hb-line, #ddd8e8);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 8px 10px;
+}
+
+.hb-written {
+  max-height: 200px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.hb-written-line {
+  display: flex;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.hb-written-day {
+  flex: 0 0 22px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--hb-accent, #6750a4);
+}

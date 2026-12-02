@@ -1,0 +1,59 @@
+name: Deploy Web
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'web/**'
+      - 'shared/web/**'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 공용 코드는 Tosker의 shared/ 가 원본이다. 배포 직전에 다시 가져온다.
+      - name: Sync shared code from Tosker
+        run: |
+          git clone --depth 1 \
+            --branch claude/login-process-docs-5ps56o \
+            https://github.com/yuchoi-bb/Tosker.git /tmp/tosker
+          rm -rf shared
+          cp -r /tmp/tosker/shared shared
+
+      - name: Put shared code into the site
+        run: |
+          rm -rf web/shared
+          mkdir -p web/shared
+          cp shared/web/* web/shared/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload web/
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

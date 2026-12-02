@@ -1,0 +1,102 @@
+name: Build & Release APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'release.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 빌드 직전에 공용 코드를 Tosker에서 다시 가져온다.
+      # 이렇게 하면 두 앱이 서로 다른 코드로 빌드되는 일이 없다.
+      - name: Sync shared code from Tosker
+        run: |
+          git clone --depth 1 \
+            --branch claude/login-process-docs-5ps56o \
+            https://github.com/yuchoi-bb/Tosker.git /tmp/tosker
+          rm -rf shared
+          cp -r /tmp/tosker/shared shared
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Install Android platform & build tools
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Setup Gradle 8.4
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.4'
+
+      - name: Build Debug APK
+        # Maven Central이 429를 돌려줄 때만 잠시 쉬고 다시 시도한다.
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if gradle assembleDebug 2>&1 | tee build.log; then
+              exit 0
+            fi
+            if grep -q "Too Many Requests" build.log; then
+              echo "::warning::Maven Central 429 - 60초 후 재시도 (${attempt}/3)"
+              sleep 60
+            else
+              exit 1
+            fi
+          done
+          exit 1
+
+      - name: Read version from release.txt
+        id: ver
+        run: echo "VERSION=$(cat release.txt | tr -d '[:space:]')" >> $GITHUB_OUTPUT
+
+      - name: Rename APK
+        run: |
+          VERSION=${{ steps.ver.outputs.VERSION }}
+          cp app/build/outputs/apk/debug/app-debug.apk nautilus-${VERSION}-debug.apk
+          echo "APK_PATH=nautilus-${VERSION}-debug.apk" >> $GITHUB_ENV
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.VERSION }}
+          name: Nautilus ${{ steps.ver.outputs.VERSION }}
+          body: |
+            ## Nautilus ${{ steps.ver.outputs.VERSION }}
+
+            습관 기록 전용 앱입니다. Tosker와 같은 코드·같은 데이터를 씁니다.
+
+            ### 설치
+            1. 기기 설정 → 보안 → **알 수 없는 출처** 허용
+            2. APK 파일 다운로드 후 설치
+
+            ### ⚠️ 로그인 활성화 (필수 1회 설정)
+            Tosker와 같은 keystore로 서명되어 SHA-1이 같습니다:
+            ```
+            SHA-1: DF:76:1B:99:2A:BB:C9:CE:79:61:72:71:99:47:8F:83:62:BA:59:39
+            ```
+            패키지명이 다르므로 Google Cloud Console에서 **Android OAuth 클라이언트를 하나 더** 만들어야 합니다:
+            - 패키지명: `com.nautilus`
+            - SHA-1: 위 값
+            - Tosker와 **같은 프로젝트**에 만들면 같은 Tasks 데이터를 봅니다.
+          files: ${{ env.APK_PATH }}
+          make_latest: true

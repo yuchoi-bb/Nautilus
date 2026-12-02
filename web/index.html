@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Nautilus</title>
+  <meta name="description" content="습관 기록" />
+  <meta name="theme-color" content="#6750a4" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="shared/habit.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="card">
+    <header class="top">
+      <h1>Nautilus</h1>
+      <button id="open-settings" class="icon" title="설정">⚙</button>
+    </header>
+
+    <p id="status" class="status hidden"></p>
+
+    <!-- 처음 한 번: Google OAuth 웹 클라이언트 ID -->
+    <section id="setup" class="hidden">
+      <p class="muted">
+        Google Cloud Console에서 만든 <b>웹 애플리케이션</b> OAuth 클라이언트 ID를 넣으세요.
+        승인된 JavaScript 원본에 이 주소를 등록해야 합니다.
+      </p>
+      <input id="client-id" type="text" placeholder="000000000000-xxxx.apps.googleusercontent.com" />
+      <button id="save-client-id" class="primary">저장</button>
+    </section>
+
+    <section id="login" class="hidden">
+      <p class="muted">Tosker와 같은 Google 계정으로 로그인하면 같은 습관 기록을 보고 쓸 수 있습니다.</p>
+      <button id="sign-in" class="primary">Google 로그인</button>
+    </section>
+
+    <section id="pick-lists" class="hidden">
+      <p class="muted">습관을 담아 둔 Google Tasks 목록을 고르세요.</p>
+      <div id="habit-chips" class="chips"></div>
+      <p class="muted">한 줄 일기를 담을 목록(선택)</p>
+      <div id="journal-chips" class="chips"></div>
+    </section>
+
+    <section id="habit-host"></section>
+  </main>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

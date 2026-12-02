@@ -1,0 +1,44 @@
+name: Sync shared code from Tosker
+
+# 습관 기록 코드는 Tosker의 shared/ 가 원본이다.
+# 이 작업이 그걸 여기로 그대로 가져와, 두 앱이 늘 같은 코드를 쓰게 한다.
+on:
+  schedule:
+    - cron: '41 19 * * *'   # 매일 한 번
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Nautilus
+        uses: actions/checkout@v4
+
+      - name: Fetch Tosker shared code
+        run: |
+          git clone --depth 1 \
+            --branch claude/login-process-docs-5ps56o \
+            https://github.com/yuchoi-bb/Tosker.git /tmp/tosker
+          test -d /tmp/tosker/shared/android
+
+      - name: Copy shared/
+        run: |
+          rm -rf shared
+          cp -r /tmp/tosker/shared shared
+          echo "원본: https://github.com/yuchoi-bb/Tosker/tree/claude/login-process-docs-5ps56o/shared" \
+            > shared/SOURCE.txt
+
+      - name: Commit if changed
+        run: |
+          git config user.name "nautilus-sync"
+          git config user.email "noreply@github.com"
+          if git diff --quiet -- shared; then
+            echo "바뀐 것 없음"
+            exit 0
+          fi
+          git add shared
+          git commit -m "Tosker의 공용 습관 코드를 가져옴"
+          git push

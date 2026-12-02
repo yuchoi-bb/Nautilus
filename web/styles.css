@@ -1,0 +1,108 @@
+:root {
+  --bg: #f6f3fb;
+  --card: #fffdff;
+  --text: #1c1b20;
+  --muted: #78748a;
+  --line: #ddd8e8;
+  --primary: #6750a4;
+  --error: #c62828;
+  /* 공용 습관 스타일(shared/habit.css)이 쓰는 값 */
+  --hb-muted: var(--muted);
+  --hb-line: var(--line);
+  --hb-accent: var(--primary);
+  --hb-error: var(--error);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15131a;
+    --card: #1e1b24;
+    --text: #e8e4ef;
+    --muted: #a09aaf;
+    --line: #35303f;
+    --primary: #cfbcff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+}
+
+.card {
+  max-width: 900px;
+  margin: 0 auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h1 { font-size: 20px; margin: 0; }
+
+.muted { color: var(--muted); font-size: 13px; margin: 0; }
+
+.status { font-size: 13px; margin: 0; }
+.status.error { color: var(--error); }
+
+.hidden { display: none !important; }
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  cursor: pointer;
+  padding: 8px 14px;
+}
+
+button.primary {
+  background: var(--primary);
+  border-color: transparent;
+  color: #fff;
+}
+
+button.icon { border: none; font-size: 18px; padding: 4px 8px; }
+
+input {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 10px;
+  margin-bottom: 8px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chip {
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  font-size: 13px;
+  background: transparent;
+}
+
+.chip.on {
+  background: var(--primary);
+  border-color: transparent;
+  color: #fff;
+}
