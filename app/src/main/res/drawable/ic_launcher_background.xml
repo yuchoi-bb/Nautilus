@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 앵무조개 아이콘의 배경. 그림의 바탕색과 같게 맞춘다. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#4285F4" />
+    <solid android:color="#FAF5EF" />
 </shape>
