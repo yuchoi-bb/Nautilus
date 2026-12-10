@@ -108,6 +108,8 @@ class MainActivity : ComponentActivity() {
                         onSaveJournal = viewModel::saveJournal,
                         loadJournalDraft = viewModel::loadJournalDraft,
                         saveJournalDraft = viewModel::saveJournalDraft,
+                        message = uiState.habitMessage,
+                        onClearMessage = viewModel::clearHabitMessage,
                         onOpenSettings = { showSettings = true },
                         onDismiss = { finish() }
                     )

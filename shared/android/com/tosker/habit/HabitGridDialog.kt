@@ -83,6 +83,9 @@ fun HabitGridDialog(
     onSaveJournal: (date: LocalDate, text: String) -> Unit,
     loadJournalDraft: (LocalDate) -> String?,
     saveJournalDraft: (LocalDate, String) -> Unit,
+    /** 체크가 실패한 이유 등, 이 창 안에서 보여줄 알림 */
+    message: String? = null,
+    onClearMessage: () -> Unit = {},
     /** 설정 버튼. 자기 설정 화면이 따로 없는 앱(Nautilus)에서만 넘긴다. */
     onOpenSettings: (() -> Unit)? = null,
     onDismiss: () -> Unit
@@ -164,6 +167,35 @@ fun HabitGridDialog(
                                 contentDescription = "닫기",
                                 tint = MaterialTheme.colorScheme.outline
                             )
+                        }
+                    }
+                }
+
+                // 체크가 되돌아간 이유를 이 창 안에서 보여준다.
+                // 뒤에 있는 화면에 띄우면 가려져서 보이지 않는다.
+                message?.let { text ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = onClearMessage) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = "알림 닫기",
+                                    tint = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
                         }
                     }
                 }

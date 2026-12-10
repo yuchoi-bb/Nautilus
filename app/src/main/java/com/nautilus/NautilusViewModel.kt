@@ -34,6 +34,8 @@ data class NautilusUiState(
     val authError: String? = null,
     val taskLists: List<TaskListItem> = emptyList(),
     val habitGridState: HabitGridState = HabitGridState.Hidden,
+    /** 습관 격자 안에서 보여줄 알림 (체크 실패 등) */
+    val habitMessage: String? = null,
     val habitListId: String? = null,
     val journalListId: String? = null,
     val reminderEnabled: Boolean = true,
@@ -57,8 +59,8 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
     private val habits = HabitController(
         context = application,
         scope = viewModelScope,
-        service = { tasksService },
-        onError = { message -> _uiState.update { it.copy(message = message) } }
+        service = { tasksService }
+        // 습관 쪽 오류는 컨트롤러가 들고 있다가 격자 창 안에서 보여준다.
     )
 
     init {
@@ -72,6 +74,11 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             habits.state.collect { grid ->
                 _uiState.update { it.copy(habitGridState = grid) }
+            }
+        }
+        viewModelScope.launch {
+            habits.message.collect { text ->
+                _uiState.update { it.copy(habitMessage = text) }
             }
         }
     }
@@ -161,4 +168,5 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
     fun saveJournal(date: java.time.LocalDate, text: String) = habits.saveJournal(date, text)
     fun saveJournalDraft(date: java.time.LocalDate, text: String) = habits.saveDraft(date, text)
     fun loadJournalDraft(date: java.time.LocalDate): String? = habits.loadDraft(date)
+    fun clearHabitMessage() = habits.clearMessage()
 }

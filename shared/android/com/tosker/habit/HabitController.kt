@@ -41,6 +41,26 @@ class HabitController(
     private val _state = MutableStateFlow<HabitGridState>(HabitGridState.Hidden)
     val state: StateFlow<HabitGridState> = _state.asStateFlow()
 
+    /**
+     * 사람에게 보여줄 알림 한 줄.
+     *
+     * 격자는 전체 화면 창으로 뜨기 때문에, 그 뒤에 있는 화면에 오류를 띄우면
+     * 아무것도 안 보인 채 체크만 되돌아간다. 그래서 여기에 담아 두고
+     * 격자 안에서 보여준다.
+     */
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    fun clearMessage() {
+        _message.value = null
+    }
+
+    /** 오류를 격자 안에 띄우고, 앱이 따로 처리할 것이 있으면 그쪽에도 알린다. */
+    private fun report(text: String) {
+        _message.value = text
+        onError(text)
+    }
+
     var habitListId: String?
         get() = store.loadHabitListId()
         set(value) = store.saveHabitListId(value)
@@ -78,10 +98,11 @@ class HabitController(
                 result.isSuccess -> {
                     _state.value = result.getOrThrow()
                     writeCache(listId)
+                    _message.value = null
                 }
                 // 새로 읽기에 실패해도 저장해 둔 게 있으면 그걸 계속 보여준다.
                 cached != null ->
-                    onError("최신 기록을 불러오지 못해 저장된 내용을 보여줍니다.")
+                    report("최신 기록을 불러오지 못해 저장된 내용을 보여줍니다.")
                 else -> _state.value = HabitGridState.Error(
                     result.exceptionOrNull()?.message ?: "습관 기록을 불러오지 못했습니다."
                 )
@@ -179,6 +200,19 @@ class HabitController(
         return HabitGridState.Loaded(month, habits, marks, journal)
     }
 
+    /** 그 날짜의 할일만 읽는다. 날짜가 없는 할일(습관 정의)은 들어오지 않는다. */
+    private fun readDay(tasks: Tasks, listId: String, date: LocalDate): List<Task> =
+        tasks.tasks().list(listId)
+            .setShowCompleted(true)
+            .setShowHidden(true)
+            .setDueMin(date.toTaskStamp())
+            .setDueMax(date.plusDays(1).toTaskStamp())
+            .setMaxResults(100)
+            .execute()
+            .items.orEmpty()
+            // dueMax 는 경계를 포함할 수 있으므로 날짜를 한 번 더 확인한다.
+            .filter { parseDueDate(it.due) == date }
+
     /** 목록의 할일을 끝까지(또는 [limit]까지) 읽는다. */
     private fun readAll(tasks: Tasks, listId: String, limit: Int = 1000): List<Task> {
         val all = mutableListOf<Task>()
@@ -214,6 +248,7 @@ class HabitController(
         val listId = habitListId ?: return
         val tasks = service() ?: return
 
+        _message.value = null
         val key = habitTitle to date
         val before = loaded.marks[key]
         val next = when (before?.state) {
@@ -233,9 +268,11 @@ class HabitController(
             val stamp = date.toTaskStamp()
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    // 그 칸에 해당하는 할일을 서버에서 다시 찾는다.
-                    val matching = readAll(tasks, listId).filter {
-                        it.title?.trim() == habitTitle && parseDueDate(it.due) == date
+                    // 그 칸에 해당하는 할일만 서버에서 다시 찾는다.
+                    // 목록 전체를 읽으면 기록이 쌓일수록 한 번 누를 때마다
+                    // 몇 초씩 걸리고, 그 사이 실패하면 체크가 되돌아간다.
+                    val matching = readDay(tasks, listId, date).filter {
+                        it.title?.trim() == habitTitle
                     }
 
                     when {
@@ -285,7 +322,7 @@ class HabitController(
                 _state.value = current.copy(marks = fixed)
             }
             if (result.isFailure) {
-                onError(result.exceptionOrNull()?.message ?: "기록 변경 실패")
+                report(result.exceptionOrNull()?.message ?: "기록 변경 실패")
             }
             writeCache(listId)
         }
@@ -368,7 +405,7 @@ class HabitController(
         scope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { work() } }
             if (result.isSuccess) open(month)
-            else onError(result.exceptionOrNull()?.message ?: failMessage)
+            else report(result.exceptionOrNull()?.message ?: failMessage)
         }
     }
 
@@ -419,7 +456,7 @@ class HabitController(
             }
 
             if (result.isFailure) {
-                onError(result.exceptionOrNull()?.message ?: "일기 저장 실패")
+                report(result.exceptionOrNull()?.message ?: "일기 저장 실패")
                 return@launch
             }
 
