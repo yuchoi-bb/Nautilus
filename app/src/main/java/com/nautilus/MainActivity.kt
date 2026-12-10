@@ -21,6 +21,7 @@ import com.google.api.services.tasks.TasksScopes
 import com.nautilus.reminder.NautilusReminder
 import com.nautilus.ui.NautilusSettingsDialog
 import com.tosker.habit.HabitGridDialog
+import com.tosker.update.ApkUpdater
 import com.tosker.habit.HabitGridState
 
 /**
@@ -34,6 +35,9 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: NautilusViewModel by viewModels()
     private lateinit var googleSignInClient: GoogleSignInClient
+
+    /** 새 APK 내려받기 + 설치 (Tosker와 같은 공용 코드) */
+    private val updater by lazy { ApkUpdater(this, "Nautilus") }
 
     private val signInLauncher: ActivityResultLauncher<android.content.Intent> =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -63,6 +67,10 @@ class MainActivity : ComponentActivity() {
         askNotificationPermission()
         NautilusReminder.apply(this)
 
+        updater.register()
+        // 시작할 때 GitHub 최신 릴리즈와 견줘 더 높으면 업데이트 버튼을 띄운다.
+        viewModel.checkForUpdate(BuildConfig.VERSION_NAME)
+
         // 이미 로그인한 적이 있으면 그대로 이어서 쓴다.
         val last = GoogleSignIn.getLastSignedInAccount(this)
         if (last != null) viewModel.onSignInSuccess(last, this) else viewModel.onSignInFailure("")
@@ -76,6 +84,24 @@ class MainActivity : ComponentActivity() {
         var showSettings by remember { mutableStateOf(false) }
 
         MaterialTheme {
+            // 새 버전이 있으면 먼저 알린다.
+            uiState.updateInfo?.let { info ->
+                AlertDialog(
+                    onDismissRequest = { viewModel.dismissUpdate() },
+                    title = { Text("새 버전 ${info.tagName}") },
+                    text = { Text("받아서 설치할까요?") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            updater.download(info)
+                            viewModel.dismissUpdate()
+                        }) { Text("업데이트") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { viewModel.dismissUpdate() }) { Text("나중에") }
+                    }
+                )
+            }
+
             when (val auth = uiState.authState) {
                 is AuthState.Loading -> LoadingDialog()
 
@@ -182,6 +208,11 @@ class MainActivity : ComponentActivity() {
             confirmButton = { TextButton(onClick = onSignInClick) { Text("Google 로그인") } },
             dismissButton = { TextButton(onClick = onDismiss) { Text("닫기") } }
         )
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        updater.unregister()
     }
 
     private fun askNotificationPermission() {

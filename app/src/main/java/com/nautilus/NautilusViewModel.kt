@@ -12,6 +12,8 @@ import com.google.api.services.tasks.Tasks
 import com.google.api.services.tasks.TasksScopes
 import com.tosker.habit.HabitController
 import com.tosker.habit.HabitGridState
+import com.tosker.update.UpdateChecker
+import com.tosker.update.UpdateInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +42,9 @@ data class NautilusUiState(
     val journalListId: String? = null,
     val reminderEnabled: Boolean = true,
     /** 사람에게 보여줄 한 줄 알림 */
-    val message: String? = null
+    val message: String? = null,
+    /** 더 새로운 릴리즈가 있으면 그 정보 */
+    val updateInfo: UpdateInfo? = null
 )
 
 /**
@@ -151,6 +155,22 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
     fun setReminderEnabled(enabled: Boolean) {
         habits.store.saveReminderEnabled(enabled)
         _uiState.update { it.copy(reminderEnabled = enabled) }
+    }
+
+    /** GitHub 최신 릴리즈가 지금 버전보다 높으면 업데이트 버튼을 띄운다. */
+    fun checkForUpdate(currentVersionName: String) {
+        viewModelScope.launch {
+            val info = withContext(Dispatchers.IO) {
+                runCatching {
+                    UpdateChecker.fetchIfUpdateAvailable("yuchoi-bb/Nautilus", currentVersionName)
+                }.getOrNull()
+            }
+            if (info != null) _uiState.update { it.copy(updateInfo = info) }
+        }
+    }
+
+    fun dismissUpdate() {
+        _uiState.update { it.copy(updateInfo = null) }
     }
 
     fun clearMessage() {

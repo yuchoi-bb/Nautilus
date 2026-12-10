@@ -9,6 +9,15 @@ def releaseVersionName = releaseFile.exists()
         ? releaseFile.text.trim().replaceFirst('^v', '')
         : "1.0"
 
+// versionCode 는 버전마다 올라가야 한다. 그대로 두면 안드로이드가
+// 새 빌드를 같은 버전으로 보고, 아이콘 같은 리소스를 바꾸지 않는 일이 생긴다.
+// "1.2.3" -> 10203
+def releaseVersionCode = {
+    def parts = (releaseVersionName.tokenize('.') + ['0', '0', '0']).take(3)
+    def nums = parts.collect { (it =~ /\d+/).find() ? Integer.parseInt((it =~ /\d+/)[0]) : 0 }
+    return nums[0] * 10000 + nums[1] * 100 + nums[2]
+}()
+
 android {
     namespace 'com.nautilus'
     compileSdk 34
@@ -17,7 +26,7 @@ android {
         applicationId "com.nautilus"
         minSdk 26
         targetSdk 34
-        versionCode 1
+        versionCode releaseVersionCode
         versionName releaseVersionName
     }
 
