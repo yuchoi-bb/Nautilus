@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -80,6 +82,7 @@ fun HabitGridDialog(
     onAddHabit: (String) -> Unit,
     onDeleteHabit: (title: String, alsoRecords: Boolean) -> Unit,
     onRenameHabit: (oldTitle: String, newTitle: String) -> Unit,
+    onMoveHabit: (title: String, up: Boolean) -> Unit,
     onSaveJournal: (date: LocalDate, text: String) -> Unit,
     loadJournalDraft: (LocalDate) -> String?,
     saveJournalDraft: (LocalDate, String) -> Unit,
@@ -266,8 +269,16 @@ fun HabitGridDialog(
     }
 
     editingHabit?.let { title ->
+        val habits = (state as? HabitGridState.Loaded)?.habits.orEmpty()
+        val index = habits.indexOfFirst { it.title == title }
         HabitEditDialog(
             title = title,
+            canMoveUp = index > 0,
+            canMoveDown = index >= 0 && index < habits.lastIndex,
+            onMove = { up ->
+                onMoveHabit(title, up)
+                editingHabit = null
+            },
             onRename = { newTitle ->
                 onRenameHabit(title, newTitle)
                 editingHabit = null
@@ -627,6 +638,9 @@ private fun HabitGrid(
 @Composable
 private fun HabitEditDialog(
     title: String,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMove: (up: Boolean) -> Unit,
     onRename: (String) -> Unit,
     onDelete: (alsoRecords: Boolean) -> Unit,
     onDismiss: () -> Unit
@@ -652,6 +666,41 @@ private fun HabitEditDialog(
                     Text(
                         "이름을 바꾸면 지난 기록도 함께 바뀌어 격자가 이어집니다. " +
                                 "이미 같은 이름의 줄이 있으면 하나로 합쳐집니다.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+
+                    Divider()
+
+                    Text("순서", style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = { onMove(true) },
+                            enabled = canMoveUp,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowUp,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text("위로")
+                        }
+                        OutlinedButton(
+                            onClick = { onMove(false) },
+                            enabled = canMoveDown,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text("아래로")
+                        }
+                    }
+                    Text(
+                        "여기서 옮기면 Google Tasks 목록의 순서도 같이 바뀝니다.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )

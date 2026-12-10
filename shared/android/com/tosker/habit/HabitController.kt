@@ -382,6 +382,63 @@ class HabitController(
     }
 
     /**
+     * 습관 줄을 위아래로 옮긴다.
+     *
+     * 순서는 Google Tasks 목록의 순서(position)를 그대로 따르므로,
+     * 여기서 옮기면 Tasks 앱에서도 같은 순서가 된다.
+     * 옮기려는 습관에 "정의" 할일(날짜 없는 미완료)이 없으면 하나 만든다.
+     * 그것이 곧 순서를 가지는 항목이기 때문이다.
+     */
+    fun move(title: String, up: Boolean) {
+        val loaded = _state.value as? HabitGridState.Loaded ?: return
+        val listId = habitListId ?: return
+        val tasks = service() ?: return
+
+        val index = loaded.habits.indexOfFirst { it.title == title }
+        if (index < 0) return
+        val target = if (up) index - 1 else index + 1
+        if (target !in loaded.habits.indices) return
+
+        // 화면을 먼저 바꿔 바로 반응하게 한다.
+        val reordered = loaded.habits.toMutableList().apply { add(target, removeAt(index)) }
+        _state.value = loaded.copy(habits = reordered)
+        val month = loaded.month
+
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val all = readAll(tasks, listId)
+                    fun definitionOf(name: String): Task? = all.firstOrNull {
+                        it.title?.trim() == name &&
+                                it.status != "completed" && it.due.isNullOrBlank()
+                    }
+
+                    val moving = definitionOf(title)
+                        ?: tasks.tasks()
+                            .insert(listId, Task().apply { this.title = title })
+                            .execute()
+
+                    // 새 순서에서 바로 앞에 오는 것들 중, 순서를 가진 가장 가까운 것 뒤로 보낸다.
+                    val previous = (target - 1 downTo 0)
+                        .asSequence()
+                        .mapNotNull { definitionOf(reordered[it].title) }
+                        .firstOrNull()
+
+                    tasks.tasks().move(listId, moving.id)
+                        .apply { if (previous?.id != null) setPrevious(previous.id) }
+                        .execute()
+                }
+            }
+
+            if (result.isFailure) {
+                report(result.exceptionOrNull()?.message ?: "순서 변경 실패")
+            }
+            // 성공이든 실패든 서버 순서를 다시 읽어 맞춘다.
+            open(month)
+        }
+    }
+
+    /**
      * 습관 한 줄을 지운다.
      * 기본은 정의만 지우고 지난 기록은 남긴다.
      * [alsoRecords]가 true면 그 제목의 기록까지 전부 지운다.

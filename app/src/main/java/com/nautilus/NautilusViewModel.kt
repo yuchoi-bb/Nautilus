@@ -184,6 +184,7 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
     fun toggleHabitMark(title: String, date: java.time.LocalDate) = habits.toggle(title, date)
     fun addHabit(title: String) = habits.add(title)
     fun renameHabit(oldTitle: String, newTitle: String) = habits.rename(oldTitle, newTitle)
+    fun moveHabit(title: String, up: Boolean) = habits.move(title, up)
     fun deleteHabit(title: String, alsoRecords: Boolean) = habits.delete(title, alsoRecords)
     fun saveJournal(date: java.time.LocalDate, text: String) = habits.saveJournal(date, text)
     fun saveJournalDraft(date: java.time.LocalDate, text: String) = habits.saveDraft(date, text)

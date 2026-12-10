@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
                         onAddHabit = viewModel::addHabit,
                         onDeleteHabit = viewModel::deleteHabit,
                         onRenameHabit = viewModel::renameHabit,
+                        onMoveHabit = viewModel::moveHabit,
                         onSaveJournal = viewModel::saveJournal,
                         loadJournalDraft = viewModel::loadJournalDraft,
                         saveJournalDraft = viewModel::saveJournalDraft,
