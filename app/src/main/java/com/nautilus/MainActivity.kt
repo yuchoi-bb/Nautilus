@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
                             accountEmail = auth.email,
                             habits = uiState.habits,
                             habitMessage = uiState.habitMessage,
-                            onMoveHabit = viewModel::moveHabit,
+                            onApplyHabitOrder = viewModel::applyHabitOrder,
                             onHabitListChange = viewModel::setHabitList,
                             onJournalListChange = viewModel::setJournalList,
                             onReminderChange = {

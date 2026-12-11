@@ -27,7 +27,7 @@ fun NautilusSettingsDialog(
     accountEmail: String,
     habits: List<HabitDef>,
     habitMessage: String?,
-    onMoveHabit: (title: String, up: Boolean) -> Unit,
+    onApplyHabitOrder: (titles: List<String>) -> Unit,
     onHabitListChange: (String?) -> Unit,
     onJournalListChange: (String?) -> Unit,
     onReminderChange: (Boolean) -> Unit,
@@ -56,7 +56,7 @@ fun NautilusSettingsDialog(
                 HabitOrderSection(
                     habits = habits,
                     message = habitMessage,
-                    onMove = onMoveHabit
+                    onApply = onApplyHabitOrder
                 )
 
                 Divider()

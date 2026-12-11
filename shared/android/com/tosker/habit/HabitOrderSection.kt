@@ -12,27 +12,39 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
  * 설정 화면의 "습관 순서" 칸.
  *
- * 순서는 Google Tasks 목록의 순서를 그대로 쓰므로, 여기서 옮기면
- * Tasks 앱에서 보는 순서도 같이 바뀐다.
+ * 화살표는 화면 안에서만 줄을 옮긴다. "저장"을 눌러야 그 순서가
+ * Google Tasks 목록에 한 번에 적용된다. 누를 때마다 서버에 쓰지 않으므로
+ * 중간에 순서가 되돌아가 보이는 일이 없다.
  *
  * Tosker와 Nautilus 설정 화면이 같이 쓴다.
  */
 @Composable
 fun HabitOrderSection(
     habits: List<HabitDef>,
-    /** 순서 변경이 실패한 이유. 설정 창 안에서 바로 보여준다. */
+    /** 순서 저장이 실패한 이유. 이 칸 안에서 바로 보여준다. */
     message: String? = null,
-    onMove: (title: String, up: Boolean) -> Unit
+    onApply: (titles: List<String>) -> Unit
 ) {
+    val serverOrder = habits.map { it.title }
+    // 서버에서 읽어온 순서가 바뀌면 화면의 순서도 그걸 기준으로 다시 잡는다.
+    var draft by remember(serverOrder) { mutableStateOf(serverOrder) }
+    val changed = draft != serverOrder
+
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             "습관 순서",
@@ -50,7 +62,7 @@ fun HabitOrderSection(
         }
 
         Text(
-            "여기서 옮기면 Google Tasks 목록의 순서도 같이 바뀝니다.",
+            "화살표로 다 옮긴 뒤 저장을 누르세요. 저장하면 Google Tasks 목록의 순서도 같이 바뀝니다.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
@@ -63,20 +75,20 @@ fun HabitOrderSection(
             )
         }
 
-        habits.forEachIndexed { index, habit ->
+        draft.forEachIndexed { index, title ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = habit.title,
+                    text = "${index + 1}. $title",
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(
-                    onClick = { onMove(habit.title, true) },
+                    onClick = { draft = draft.swapped(index, index - 1) },
                     enabled = index > 0
                 ) {
                     Icon(
@@ -86,8 +98,8 @@ fun HabitOrderSection(
                     )
                 }
                 IconButton(
-                    onClick = { onMove(habit.title, false) },
-                    enabled = index < habits.lastIndex
+                    onClick = { draft = draft.swapped(index, index + 1) },
+                    enabled = index < draft.lastIndex
                 ) {
                     Icon(
                         Icons.Default.KeyboardArrowDown,
@@ -97,5 +109,22 @@ fun HabitOrderSection(
                 }
             }
         }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TextButton(onClick = { onApply(draft) }, enabled = changed) {
+                Text("순서 저장", fontWeight = FontWeight.Bold)
+            }
+            if (changed) {
+                TextButton(onClick = { draft = serverOrder }) { Text("되돌리기") }
+            }
+        }
     }
 }
+
+/** 두 자리를 맞바꾼 새 목록 */
+private fun List<String>.swapped(a: Int, b: Int): List<String> =
+    toMutableList().also {
+        val tmp = it[a]
+        it[a] = it[b]
+        it[b] = tmp
+    }

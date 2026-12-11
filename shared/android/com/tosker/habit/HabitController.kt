@@ -409,22 +409,21 @@ class HabitController(
      * 옮기려는 습관에 "정의" 할일(날짜 없는 미완료)이 없으면 하나 만든다.
      * 그것이 곧 순서를 가지는 항목이기 때문이다.
      */
-    fun move(title: String, up: Boolean) {
+    /**
+     * 습관 줄 순서를 [titles] 차례대로 맞춘다.
+     *
+     * 설정 창에서 화살표로 다 옮긴 다음 "저장"을 눌렀을 때 한 번에 적용한다.
+     * 누를 때마다 서버에 쓰지 않으므로 중간에 되돌아가 보이는 일이 없다.
+     *
+     * 적용 방법은 "뒤에서부터 하나씩 맨 위로 올리기"다.
+     * Tasks API의 move 는 "어느 항목 뒤로" 보낼지도 받을 수 있지만,
+     * 그 방식은 기대대로 자리 잡지 않는 경우가 있어 쓰지 않는다.
+     * 맨 위로 올리는 것만 쓰면 마지막 결과가 반드시 [titles] 순서가 된다.
+     */
+    fun applyOrder(titles: List<String>) {
         val listId = habitListId ?: return
         val tasks = service() ?: return
-
-        val current = _habits.value
-        val index = current.indexOfFirst { it.title == title }
-        if (index < 0) return
-        val target = if (up) index - 1 else index + 1
-        if (target !in current.indices) return
-
-        // 화면을 먼저 바꿔 바로 반응하게 한다.
-        val reordered = current.toMutableList().apply { add(target, removeAt(index)) }
-        _habits.value = reordered
-        (_state.value as? HabitGridState.Loaded)?.let { loaded ->
-            _state.value = loaded.copy(habits = reordered)
-        }
+        if (titles.isEmpty()) return
 
         scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -435,29 +434,25 @@ class HabitController(
                                 it.status != "completed" && it.due.isNullOrBlank()
                     }
 
-                    val moving = definitionOf(title)
-                        ?: tasks.tasks()
-                            .insert(listId, Task().apply { this.title = title })
-                            .execute()
-
-                    // 새 순서에서 앞에 오는 것들 중, 순서를 가진 가장 가까운 것 뒤로 보낸다.
-                    val previous = (target - 1 downTo 0)
-                        .asSequence()
-                        .mapNotNull { definitionOf(reordered[it].title) }
-                        .firstOrNull()
-
-                    tasks.tasks().move(listId, moving.id)
-                        .apply { if (previous?.id != null) setPrevious(previous.id) }
-                        .execute()
+                    for (title in titles.asReversed()) {
+                        // 순서를 가지는 것은 "정의" 할일이다. 없으면 만든다.
+                        val definition = definitionOf(title)
+                            ?: tasks.tasks()
+                                .insert(listId, Task().apply { this.title = title })
+                                .execute()
+                        val id = definition.id ?: continue
+                        // previous 를 주지 않으면 맨 위로 간다.
+                        tasks.tasks().move(listId, id).execute()
+                    }
                 }
             }
 
             if (result.isFailure) {
-                report(result.exceptionOrNull()?.message ?: "순서 변경 실패")
+                report(result.exceptionOrNull()?.message ?: "순서 저장 실패")
+            } else {
+                _message.value = null
             }
             // 서버 순서를 다시 읽어 맞춘다.
-            // open() 을 쓰면 저장해 둔 옛 격자를 거쳐 가느라 순서가 한 번
-            // 되돌아갔다 오므로, 목록만 다시 읽는다.
             refreshHabits()
         }
     }
