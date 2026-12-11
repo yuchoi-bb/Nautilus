@@ -26,6 +26,7 @@ fun NautilusSettingsDialog(
     reminderEnabled: Boolean,
     accountEmail: String,
     habits: List<HabitDef>,
+    habitMessage: String?,
     onMoveHabit: (title: String, up: Boolean) -> Unit,
     onHabitListChange: (String?) -> Unit,
     onJournalListChange: (String?) -> Unit,
@@ -52,7 +53,11 @@ fun NautilusSettingsDialog(
                 ListPicker("한 줄 일기 목록", taskLists, journalListId, onJournalListChange)
 
                 Divider()
-                HabitOrderSection(habits = habits, onMove = onMoveHabit)
+                HabitOrderSection(
+                    habits = habits,
+                    message = habitMessage,
+                    onMove = onMoveHabit
+                )
 
                 Divider()
                 Row(

@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
                             reminderEnabled = uiState.reminderEnabled,
                             accountEmail = auth.email,
                             habits = uiState.habits,
+                            habitMessage = uiState.habitMessage,
                             onMoveHabit = viewModel::moveHabit,
                             onHabitListChange = viewModel::setHabitList,
                             onJournalListChange = viewModel::setJournalList,

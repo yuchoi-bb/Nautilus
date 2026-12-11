@@ -97,7 +97,9 @@ class HabitController(
             // 저장해 둔 게 있으면 먼저 보여주고, 뒤에서 조용히 새로 읽어 맞춘다.
             val cached = readCache(listId, month)
             _state.value = cached ?: HabitGridState.Loading
-            if (cached != null) _habits.value = cached.habits
+            // 저장해 둔 것은 격자를 바로 보여주는 데만 쓴다.
+            // 여기서 _habits 까지 덮으면 방금 바꾼 순서가 옛 순서로 되돌아간다.
+            if (cached != null && _habits.value.isEmpty()) _habits.value = cached.habits
 
             val journalId = journalListId
             val result = withContext(Dispatchers.IO) {
@@ -144,6 +146,8 @@ class HabitController(
         month: YearMonth
     ): HabitGridState.Loaded {
         val all = readAll(tasks, listId)
+        // 돌려받은 차례 = 목록에 보이는 순서
+        val apiOrder = all.withIndex().associate { (i, task) -> task.id to i }
 
         // 습관 = 이 목록에 있는 모든 할일의 제목(중복 제거).
         // 완료/미완료, 날짜 유무를 가리지 않는다.
@@ -161,12 +165,16 @@ class HabitController(
                 definition to HabitDef(definition?.id ?: group.first().id.orEmpty(), title)
             }
             // 줄 순서가 열 때마다 바뀌지 않도록 못박는다.
-            // Google Tasks 목록에 보이는 순서(position)를 그대로 따르고,
+            //
+            // Tasks API는 목록을 이미 position 순서로 돌려준다. 그래서 position
+            // 문자열을 직접 비교하지 않고 돌려받은 차례를 그대로 쓴다.
+            // (문자열 비교는 자릿수가 다르면 "9..." 가 "10..." 보다 뒤로 가서
+            //  순서를 바꿔도 그대로인 것처럼 보일 수 있다.)
             // 정의 할일이 없는 것은 뒤에 이름순으로 둔다.
             .sortedWith(
                 compareBy(
-                    { if (it.first?.position.isNullOrBlank()) 1 else 0 },
-                    { it.first?.position.orEmpty() },
+                    { if (it.first == null) 1 else 0 },
+                    { it.first?.let { task -> apiOrder[task.id] } ?: Int.MAX_VALUE },
                     { it.second.title }
                 )
             )
@@ -448,7 +456,9 @@ class HabitController(
                 report(result.exceptionOrNull()?.message ?: "순서 변경 실패")
             }
             // 서버 순서를 다시 읽어 맞춘다.
-            if (_state.value is HabitGridState.Loaded) open(loadedMonth()) else refreshHabits()
+            // open() 을 쓰면 저장해 둔 옛 격자를 거쳐 가느라 순서가 한 번
+            // 되돌아갔다 오므로, 목록만 다시 읽는다.
+            refreshHabits()
         }
     }
 
@@ -463,7 +473,13 @@ class HabitController(
             val result = withContext(Dispatchers.IO) {
                 runCatching { buildGrid(tasks, listId, null, YearMonth.now()).habits }
             }
-            result.onSuccess { _habits.value = it }
+            result.onSuccess { list ->
+                _habits.value = list
+                (_state.value as? HabitGridState.Loaded)?.let { loaded ->
+                    _state.value = loaded.copy(habits = list)
+                    habitListId?.let { writeCache(it) }
+                }
+            }
         }
     }
 

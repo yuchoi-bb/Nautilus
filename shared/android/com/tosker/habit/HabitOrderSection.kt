@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun HabitOrderSection(
     habits: List<HabitDef>,
+    /** 순서 변경이 실패한 이유. 설정 창 안에서 바로 보여준다. */
+    message: String? = null,
     onMove: (title: String, up: Boolean) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -52,6 +54,14 @@ fun HabitOrderSection(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
+
+        message?.let { text ->
+            Text(
+                text,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
 
         habits.forEachIndexed { index, habit ->
             Row(
