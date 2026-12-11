@@ -11,6 +11,7 @@ import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.tasks.Tasks
 import com.google.api.services.tasks.TasksScopes
 import com.tosker.habit.HabitController
+import com.tosker.habit.HabitDef
 import com.tosker.habit.HabitGridState
 import com.tosker.update.UpdateChecker
 import com.tosker.update.UpdateInfo
@@ -38,6 +39,8 @@ data class NautilusUiState(
     val habitGridState: HabitGridState = HabitGridState.Hidden,
     /** 습관 격자 안에서 보여줄 알림 (체크 실패 등) */
     val habitMessage: String? = null,
+    /** 설정 화면에서 순서를 바꿀 습관 줄 목록 */
+    val habits: List<HabitDef> = emptyList(),
     val habitListId: String? = null,
     val journalListId: String? = null,
     val reminderEnabled: Boolean = true,
@@ -83,6 +86,11 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             habits.message.collect { text ->
                 _uiState.update { it.copy(habitMessage = text) }
+            }
+        }
+        viewModelScope.launch {
+            habits.habits.collect { list ->
+                _uiState.update { it.copy(habits = list) }
             }
         }
     }
@@ -185,6 +193,7 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
     fun addHabit(title: String) = habits.add(title)
     fun renameHabit(oldTitle: String, newTitle: String) = habits.rename(oldTitle, newTitle)
     fun moveHabit(title: String, up: Boolean) = habits.move(title, up)
+    fun refreshHabits() = habits.refreshHabits()
     fun deleteHabit(title: String, alsoRecords: Boolean) = habits.delete(title, alsoRecords)
     fun saveJournal(date: java.time.LocalDate, text: String) = habits.saveJournal(date, text)
     fun saveJournalDraft(date: java.time.LocalDate, text: String) = habits.saveDraft(date, text)

@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nautilus.TaskListItem
+import com.tosker.habit.HabitDef
+import com.tosker.habit.HabitOrderSection
 
 /**
  * 어떤 Google Tasks 목록을 습관/일기로 쓸지 고른다.
@@ -23,6 +25,8 @@ fun NautilusSettingsDialog(
     journalListId: String?,
     reminderEnabled: Boolean,
     accountEmail: String,
+    habits: List<HabitDef>,
+    onMoveHabit: (title: String, up: Boolean) -> Unit,
     onHabitListChange: (String?) -> Unit,
     onJournalListChange: (String?) -> Unit,
     onReminderChange: (Boolean) -> Unit,
@@ -46,6 +50,9 @@ fun NautilusSettingsDialog(
 
                 ListPicker("습관 목록", taskLists, habitListId, onHabitListChange)
                 ListPicker("한 줄 일기 목록", taskLists, journalListId, onJournalListChange)
+
+                Divider()
+                HabitOrderSection(habits = habits, onMove = onMoveHabit)
 
                 Divider()
                 Row(

@@ -51,6 +51,15 @@ class HabitController(
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    /**
+     * 습관 줄 목록(순서 포함).
+     *
+     * 격자를 열지 않아도 설정 화면에서 순서를 바꿀 수 있어야 하므로
+     * 격자 상태와 따로 들고 있는다.
+     */
+    private val _habits = MutableStateFlow<List<HabitDef>>(emptyList())
+    val habits: StateFlow<List<HabitDef>> = _habits.asStateFlow()
+
     fun clearMessage() {
         _message.value = null
     }
@@ -88,6 +97,7 @@ class HabitController(
             // 저장해 둔 게 있으면 먼저 보여주고, 뒤에서 조용히 새로 읽어 맞춘다.
             val cached = readCache(listId, month)
             _state.value = cached ?: HabitGridState.Loading
+            if (cached != null) _habits.value = cached.habits
 
             val journalId = journalListId
             val result = withContext(Dispatchers.IO) {
@@ -96,7 +106,9 @@ class HabitController(
 
             when {
                 result.isSuccess -> {
-                    _state.value = result.getOrThrow()
+                    val loaded = result.getOrThrow()
+                    _state.value = loaded
+                    _habits.value = loaded.habits
                     writeCache(listId)
                     _message.value = null
                 }
@@ -390,19 +402,21 @@ class HabitController(
      * 그것이 곧 순서를 가지는 항목이기 때문이다.
      */
     fun move(title: String, up: Boolean) {
-        val loaded = _state.value as? HabitGridState.Loaded ?: return
         val listId = habitListId ?: return
         val tasks = service() ?: return
 
-        val index = loaded.habits.indexOfFirst { it.title == title }
+        val current = _habits.value
+        val index = current.indexOfFirst { it.title == title }
         if (index < 0) return
         val target = if (up) index - 1 else index + 1
-        if (target !in loaded.habits.indices) return
+        if (target !in current.indices) return
 
         // 화면을 먼저 바꿔 바로 반응하게 한다.
-        val reordered = loaded.habits.toMutableList().apply { add(target, removeAt(index)) }
-        _state.value = loaded.copy(habits = reordered)
-        val month = loaded.month
+        val reordered = current.toMutableList().apply { add(target, removeAt(index)) }
+        _habits.value = reordered
+        (_state.value as? HabitGridState.Loaded)?.let { loaded ->
+            _state.value = loaded.copy(habits = reordered)
+        }
 
         scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -418,7 +432,7 @@ class HabitController(
                             .insert(listId, Task().apply { this.title = title })
                             .execute()
 
-                    // 새 순서에서 바로 앞에 오는 것들 중, 순서를 가진 가장 가까운 것 뒤로 보낸다.
+                    // 새 순서에서 앞에 오는 것들 중, 순서를 가진 가장 가까운 것 뒤로 보낸다.
                     val previous = (target - 1 downTo 0)
                         .asSequence()
                         .mapNotNull { definitionOf(reordered[it].title) }
@@ -433,8 +447,23 @@ class HabitController(
             if (result.isFailure) {
                 report(result.exceptionOrNull()?.message ?: "순서 변경 실패")
             }
-            // 성공이든 실패든 서버 순서를 다시 읽어 맞춘다.
-            open(month)
+            // 서버 순서를 다시 읽어 맞춘다.
+            if (_state.value is HabitGridState.Loaded) open(loadedMonth()) else refreshHabits()
+        }
+    }
+
+    /**
+     * 격자를 열지 않고 습관 목록만 읽어 온다.
+     * 설정 화면에서 순서를 보여줄 때 쓴다.
+     */
+    fun refreshHabits() {
+        val listId = habitListId ?: return
+        val tasks = service() ?: return
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { buildGrid(tasks, listId, null, YearMonth.now()).habits }
+            }
+            result.onSuccess { _habits.value = it }
         }
     }
 

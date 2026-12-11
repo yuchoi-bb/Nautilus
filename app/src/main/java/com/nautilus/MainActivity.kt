@@ -131,13 +131,15 @@ class MainActivity : ComponentActivity() {
                         onAddHabit = viewModel::addHabit,
                         onDeleteHabit = viewModel::deleteHabit,
                         onRenameHabit = viewModel::renameHabit,
-                        onMoveHabit = viewModel::moveHabit,
                         onSaveJournal = viewModel::saveJournal,
                         loadJournalDraft = viewModel::loadJournalDraft,
                         saveJournalDraft = viewModel::saveJournalDraft,
                         message = uiState.habitMessage,
                         onClearMessage = viewModel::clearHabitMessage,
-                        onOpenSettings = { showSettings = true },
+                        onOpenSettings = {
+                            viewModel.refreshHabits()
+                            showSettings = true
+                        },
                         onDismiss = { finish() }
                     )
 
@@ -148,6 +150,8 @@ class MainActivity : ComponentActivity() {
                             journalListId = uiState.journalListId,
                             reminderEnabled = uiState.reminderEnabled,
                             accountEmail = auth.email,
+                            habits = uiState.habits,
+                            onMoveHabit = viewModel::moveHabit,
                             onHabitListChange = viewModel::setHabitList,
                             onJournalListChange = viewModel::setJournalList,
                             onReminderChange = {
