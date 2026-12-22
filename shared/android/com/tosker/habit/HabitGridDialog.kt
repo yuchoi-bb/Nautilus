@@ -338,14 +338,15 @@ private fun JournalSection(
         fontWeight = FontWeight.Bold
     )
 
+    // 그리던 도중에 return 으로 빠져나오면 안 된다.
+    // 다시 그릴 때 구조가 달라져 터진다.
     if (!enabled) {
         Text(
             "설정에서 일기 목록을 지정하면 그날의 한 줄을 남길 수 있습니다.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline
         )
-        return
-    }
+    } else {
 
     // 고른 날짜와 쓰던 글은 바깥(HabitGridDialog)에서 들고 있다.
     // 닫을 때 저장 여부를 물어보려면 거기서도 봐야 하기 때문이다.
@@ -461,6 +462,7 @@ private fun JournalSection(
                 }
             }
         }
+    }
     }
 }
 

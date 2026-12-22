@@ -52,14 +52,16 @@ fun HabitOrderSection(
             color = MaterialTheme.colorScheme.outline
         )
 
+        // Compose 에서는 그리는 도중에 return 으로 빠져나오면 안 된다.
+        // 화면을 다시 그릴 때 구조가 달라져 터질 수 있다.
+        // (습관을 읽어오기 전에는 비어 있다가 잠시 뒤 채워지므로 꼭 겪는다.)
         if (habits.isEmpty()) {
             Text(
                 "습관 목록을 먼저 지정하세요. 지정한 뒤에도 비어 있으면 습관 기록을 한 번 열어 주세요.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
-            return@Column
-        }
+        } else {
 
         Text(
             "화살표로 다 옮긴 뒤 저장을 누르세요. 저장하면 Google Tasks 목록의 순서도 같이 바뀝니다.",
@@ -117,6 +119,8 @@ fun HabitOrderSection(
             if (changed) {
                 TextButton(onClick = { draft = serverOrder }) { Text("되돌리기") }
             }
+        }
+
         }
     }
 }
