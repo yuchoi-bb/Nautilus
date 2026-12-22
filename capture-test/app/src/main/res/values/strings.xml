@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">캡처 테스트</string>
+    <string name="service_desc">예약한 시간에 지정한 앱을 열어 버튼을 누르고, 스크롤하며 화면을 캡처해 이 기기에 저장합니다. 화면 내용은 기기 밖으로 보내지 않습니다.</string>
+</resources>

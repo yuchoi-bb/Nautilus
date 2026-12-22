@@ -1,0 +1,37 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.nautilus.capturetest'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.nautilus.capturetest"
+        minSdk 30   // AccessibilityService.takeScreenshot 이 안드로이드 11부터 있다
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+    }
+
+    signingConfigs {
+        debug {
+            // 어디서 빌드해도 덮어 설치되도록 저장소의 debug 키를 쓴다.
+            storeFile rootProject.file('../app/nautilus-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
