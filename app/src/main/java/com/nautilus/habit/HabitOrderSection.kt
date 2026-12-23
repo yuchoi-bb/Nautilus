@@ -1,4 +1,4 @@
-package com.tosker.habit
+package com.nautilus.habit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,10 +28,8 @@ import androidx.compose.ui.unit.dp
  * 설정 화면의 "습관 순서" 칸.
  *
  * 화살표는 화면 안에서만 줄을 옮긴다. "저장"을 눌러야 그 순서가
- * Google Tasks 목록에 한 번에 적용된다. 누를 때마다 서버에 쓰지 않으므로
+ * 스프레드시트에 한 번에 적용된다. 누를 때마다 서버에 쓰지 않으므로
  * 중간에 순서가 되돌아가 보이는 일이 없다.
- *
- * Tosker와 Nautilus 설정 화면이 같이 쓴다.
  */
 @Composable
 fun HabitOrderSection(
@@ -57,14 +55,14 @@ fun HabitOrderSection(
         // (습관을 읽어오기 전에는 비어 있다가 잠시 뒤 채워지므로 꼭 겪는다.)
         if (habits.isEmpty()) {
             Text(
-                "습관 목록을 먼저 지정하세요. 지정한 뒤에도 비어 있으면 습관 기록을 한 번 열어 주세요.",
+                "아직 습관이 없습니다.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )
         } else {
 
         Text(
-            "화살표로 다 옮긴 뒤 저장을 누르세요. 저장하면 Google Tasks 목록의 순서도 같이 바뀝니다.",
+            "화살표로 다 옮긴 뒤 저장을 누르세요.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )

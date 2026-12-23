@@ -1,4 +1,4 @@
-package com.tosker.diag
+package com.nautilus.diag
 
 import android.content.Context
 import java.io.PrintWriter
@@ -13,12 +13,10 @@ import java.util.Locale
  * 안드로이드는 처리되지 않은 오류가 나면 아무 설명 없이 앱을 닫는다.
  * 그러면 무엇이 잘못됐는지 알 길이 없으므로, 여기서 받아 적어 두고
  * 다음에 앱을 열 때 보여 준다.
- *
- * Tosker와 Nautilus가 같이 쓴다.
  */
 object CrashReporter {
 
-    private const val PREFS = "tosker_crash"
+    private const val PREFS = "nautilus_crash"
     private const val KEY_REPORT = "last_report"
 
     /** 앱이 시작될 때 한 번 불러 둔다. */
@@ -39,7 +37,7 @@ object CrashReporter {
 
         // 전체 스택은 길어서 화면에 다 못 넣는다. 우리 코드 줄만 추린다.
         val mine = stack.lineSequence()
-            .filter { it.contains("com.tosker") || it.contains("com.nautilus") }
+            .filter { it.contains("com.nautilus") }
             .take(6)
             .joinToString("\n") { it.trim() }
 

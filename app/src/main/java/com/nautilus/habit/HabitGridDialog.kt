@@ -1,4 +1,4 @@
-package com.tosker.habit
+package com.nautilus.habit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,14 +69,13 @@ private val CELL_SIZE = 26.dp
 
 /**
  * 월간 습관 격자.
- * 세로축은 습관 목록의 "마감일 없는 미완료 할일",
+ * 세로축은 스프레드시트의 "습관" 탭에 적힌 습관,
  * 가로축은 그달의 1~말일. 칸을 누르면 그 날짜 기록이 켜지고 꺼진다.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HabitGridDialog(
     state: HabitGridState,
-    journalEnabled: Boolean,
     onToggle: (habitTitle: String, date: LocalDate) -> Unit,
     onChangeMonth: (delta: Long) -> Unit,
     onAddHabit: (String) -> Unit,
@@ -88,8 +87,7 @@ fun HabitGridDialog(
     /** 체크가 실패한 이유 등, 이 창 안에서 보여줄 알림 */
     message: String? = null,
     onClearMessage: () -> Unit = {},
-    /** 설정 버튼. 자기 설정 화면이 따로 없는 앱(Nautilus)에서만 넘긴다. */
-    onOpenSettings: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
     if (state is HabitGridState.Hidden) return
@@ -146,14 +144,12 @@ fun HabitGridDialog(
                 ) {
                     Text("습관 기록", style = MaterialTheme.typography.titleLarge)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        onOpenSettings?.let { open ->
-                            IconButton(onClick = open) {
-                                Icon(
-                                    Icons.Default.Settings,
-                                    contentDescription = "설정",
-                                    tint = MaterialTheme.colorScheme.outline
-                                )
-                            }
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                Icons.Default.Settings,
+                                contentDescription = "설정",
+                                tint = MaterialTheme.colorScheme.outline
+                            )
                         }
                         // 저장된 내용 말고 지금 바로 다시 읽어오기
                         IconButton(onClick = { onChangeMonth(0) }) {
@@ -228,8 +224,7 @@ fun HabitGridDialog(
 
                         if (state.habits.isEmpty()) {
                             Text(
-                                "습관이 없습니다. 아래 + 버튼으로 추가하거나 " +
-                                        "Google Tasks의 습관 목록에 마감일 없는 할일을 만드세요.",
+                                "습관이 없습니다. 아래 + 버튼으로 추가하세요.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -254,7 +249,6 @@ fun HabitGridDialog(
                         Divider()
                         JournalSection(
                             state = state,
-                            enabled = journalEnabled,
                             draft = draft,
                             onDraftChange = saveJournalDraft,
                             onSave = onSaveJournal
@@ -327,7 +321,6 @@ fun HabitGridDialog(
 @Composable
 private fun JournalSection(
     state: HabitGridState.Loaded,
-    enabled: Boolean,
     draft: JournalDraft,
     onDraftChange: (LocalDate, String) -> Unit,
     onSave: (LocalDate, String) -> Unit
@@ -337,16 +330,6 @@ private fun JournalSection(
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold
     )
-
-    // 그리던 도중에 return 으로 빠져나오면 안 된다.
-    // 다시 그릴 때 구조가 달라져 터진다.
-    if (!enabled) {
-        Text(
-            "설정에서 일기 목록을 지정하면 그날의 한 줄을 남길 수 있습니다.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline
-        )
-    } else {
 
     // 고른 날짜와 쓰던 글은 바깥(HabitGridDialog)에서 들고 있다.
     // 닫을 때 저장 여부를 물어보려면 거기서도 봐야 하기 때문이다.
@@ -463,7 +446,6 @@ private fun JournalSection(
             }
         }
     }
-    }
 }
 
 @Composable
@@ -516,7 +498,7 @@ private fun HabitGrid(
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 state.habits.forEach { habit ->
                     val done = days.count {
-                state.marks[habit.title to it]?.state == HabitMarkState.DONE
+                state.marks[habit.title to it] == HabitMarkState.DONE
             }
                     Column(
                         modifier = Modifier
@@ -598,7 +580,7 @@ private fun HabitGrid(
                                     }
                             ) {
                                 // 한 것 V(초록) / 안 한 것 X(빨강) / 기록 없음은 빈 칸
-                                when (mark?.state) {
+                                when (mark) {
                                     HabitMarkState.DONE -> Text(
                                         text = "V",
                                         fontSize = 14.sp,

@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="shared/habit.css" />
+  <link rel="stylesheet" href="habit.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -32,15 +32,13 @@
     </section>
 
     <section id="login" class="hidden">
-      <p class="muted">Tosker와 같은 Google 계정으로 로그인하면 같은 습관 기록을 보고 쓸 수 있습니다.</p>
+      <p class="muted">로그인하면 내 Google 드라이브에 "Nautilus" 스프레드시트를 만들고 습관 기록을 거기에 담습니다.</p>
       <button id="sign-in" class="primary">Google 로그인</button>
     </section>
 
-    <section id="pick-lists" class="hidden">
-      <p class="muted">습관을 담아 둔 Google Tasks 목록을 고르세요.</p>
-      <div id="habit-chips" class="chips"></div>
-      <p class="muted">한 줄 일기를 담을 목록(선택)</p>
-      <div id="journal-chips" class="chips"></div>
+    <section id="settings" class="hidden">
+      <p class="muted">기록은 내 Google 드라이브의 "Nautilus" 스프레드시트에 담깁니다.</p>
+      <a id="open-sheet" class="hidden" target="_blank" rel="noopener">스프레드시트 열기</a>
     </section>
 
     <section id="habit-host"></section>

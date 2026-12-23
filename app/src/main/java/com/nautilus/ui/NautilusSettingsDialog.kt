@@ -9,27 +9,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nautilus.TaskListItem
-import com.tosker.habit.HabitDef
-import com.tosker.habit.HabitOrderSection
+import com.nautilus.habit.HabitDef
+import com.nautilus.habit.HabitOrderSection
 
 /**
- * 어떤 Google Tasks 목록을 습관/일기로 쓸지 고른다.
- * Tosker에서 쓰던 목록을 그대로 고르면 같은 기록을 보게 된다.
+ * 기록이 담긴 시트 열기, 습관 순서, 알림, 로그아웃.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NautilusSettingsDialog(
-    taskLists: List<TaskListItem>,
-    habitListId: String?,
-    journalListId: String?,
+    /** 아직 시트를 못 찾았으면 null */
+    onOpenSheet: (() -> Unit)?,
     reminderEnabled: Boolean,
     accountEmail: String,
     habits: List<HabitDef>,
     habitMessage: String?,
     onApplyHabitOrder: (titles: List<String>) -> Unit,
-    onHabitListChange: (String?) -> Unit,
-    onJournalListChange: (String?) -> Unit,
     onReminderChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onDismiss: () -> Unit
@@ -44,13 +38,14 @@ fun NautilusSettingsDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Tosker와 같은 Google 계정·같은 목록을 고르면 기록이 그대로 공유됩니다.",
+                    "기록은 내 Google 드라이브의 \"Nautilus\" 스프레드시트에 담깁니다.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
 
-                ListPicker("습관 목록", taskLists, habitListId, onHabitListChange)
-                ListPicker("한 줄 일기 목록", taskLists, journalListId, onJournalListChange)
+                TextButton(onClick = { onOpenSheet?.invoke() }, enabled = onOpenSheet != null) {
+                    Text("스프레드시트 열기")
+                }
 
                 Divider()
                 HabitOrderSection(
@@ -90,37 +85,4 @@ fun NautilusSettingsDialog(
             }
         }
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ListPicker(
-    label: String,
-    taskLists: List<TaskListItem>,
-    selectedId: String?,
-    onChange: (String?) -> Unit
-) {
-    Text(label, style = MaterialTheme.typography.labelMedium)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        taskLists.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                pair.forEach { list ->
-                    FilterChip(
-                        selected = selectedId == list.id,
-                        onClick = { onChange(if (selectedId == list.id) null else list.id) },
-                        label = {
-                            Text(
-                                list.title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
 }

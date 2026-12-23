@@ -32,8 +32,8 @@ android {
 
     signingConfigs {
         debug {
-            // Tosker와 같은 키로 서명한다. SHA-1이 같아야
-            // 같은 Google Cloud 프로젝트에 손쉽게 등록할 수 있다.
+            // 이 키를 바꾸면 이미 설치된 앱을 업데이트할 수 없고,
+            // Google 로그인에 등록한 SHA-1도 달라진다.
             // (DF:76:1B:99:2A:BB:C9:CE:79:61:72:71:99:47:8F:83:62:BA:59:39)
             storeFile file('nautilus-debug.keystore')
             storePassword 'android'
@@ -70,15 +70,6 @@ android {
         kotlinCompilerExtensionVersion '1.5.8'
     }
 
-    sourceSets {
-        main {
-            // 습관 기록 코드는 Tosker와 그대로 같이 쓴다.
-            // 이 폴더는 Tosker의 shared/ 를 그대로 가져온 것이며,
-            // .github/workflows/sync-from-tosker.yml 이 자동으로 맞춘다.
-            java.srcDirs += '../shared/android'
-        }
-    }
-
     packaging {
         resources {
             excludes += [
@@ -111,18 +102,16 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
 
-    // Google 로그인 + Tasks API (Tosker와 같은 계정·같은 목록을 본다)
+    // Google 로그인 (Drive·Sheets는 REST로 직접 부른다)
     implementation 'com.google.android.gms:play-services-auth:21.0.0'
-    implementation('com.google.api-client:google-api-client-android:2.2.0') {
-        exclude group: 'org.apache.httpcomponents'
-    }
-    implementation('com.google.apis:google-api-services-tasks:v1-rev20210709-2.0.0') {
-        exclude group: 'org.apache.httpcomponents'
-    }
-    implementation 'com.google.http-client:google-http-client-gson:1.44.1'
 
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3'
 
     debugImplementation 'androidx.compose.ui:ui-tooling'
+
+    testImplementation 'junit:junit:4.13.2'
+    // 단위 테스트에서는 안드로이드의 org.json이 껍데기뿐이라 진짜를 넣는다.
+    testImplementation 'org.json:json:20231013'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
 }

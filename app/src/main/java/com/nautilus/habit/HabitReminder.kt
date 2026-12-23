@@ -1,4 +1,4 @@
-package com.tosker.habit
+package com.nautilus.habit
 
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -14,9 +14,6 @@ import java.util.Calendar
 
 /**
  * 매일 저녁 습관 기록을 알리는 알림.
- *
- * 울릴 시각과 알림 내용은 두 앱이 같고, 눌렀을 때 열 화면과 아이콘만 다르다.
- * 그래서 그 둘만 앱에서 받아 쓴다.
  */
 open class HabitReminderScheduler(
     /** 알람을 받을 BroadcastReceiver (앱마다 자기 것을 등록한다) */
@@ -120,7 +117,7 @@ open class HabitReminderScheduler(
         const val HOUR = 20
         const val MINUTE = 3
 
-        private const val CHANNEL_ID = "tosker_habit_reminder"
+        private const val CHANNEL_ID = "nautilus_habit_reminder"
         private const val NOTIFICATION_ID = 2003
         private const val REQUEST_CODE = 2003
     }

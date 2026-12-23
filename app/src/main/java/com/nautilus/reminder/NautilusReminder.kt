@@ -5,12 +5,12 @@ import android.content.Context
 import android.content.Intent
 import com.nautilus.MainActivity
 import com.nautilus.R
-import com.tosker.habit.HabitReminderScheduler
-import com.tosker.habit.HabitStore
+import com.nautilus.habit.HabitReminderScheduler
+import com.nautilus.habit.HabitStore
 
 /**
  * Nautilus의 저녁 알림.
- * 시각과 알림 내용은 Tosker와 같은 공용 코드에 있고,
+ * 시각과 알림 내용은 HabitReminderScheduler에 있고,
  * 여기서는 눌렀을 때 열 화면과 아이콘만 정한다.
  */
 object NautilusReminder : HabitReminderScheduler(

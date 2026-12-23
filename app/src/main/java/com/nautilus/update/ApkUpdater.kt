@@ -1,4 +1,4 @@
-package com.tosker.update
+package com.nautilus.update
 
 import android.app.DownloadManager
 import android.content.BroadcastReceiver
@@ -15,8 +15,6 @@ import java.io.File
 
 /**
  * 새 APK를 내려받아 설치 화면까지 띄운다.
- *
- * Tosker와 Nautilus가 같이 쓴다. 앱마다 다른 것은 이름뿐이다.
  * 쓰는 쪽에서 [register]를 onCreate 에, [unregister]를 onDestroy 에 불러 준다.
  */
 class ApkUpdater(
