@@ -195,8 +195,8 @@ class HabitSheetTest {
     fun `일기를 적고 고치고 지운다`() {
         val sheet = open()
         sheet.saveJournal(day, "첫 줄")
-        sheet.saveJournal(day, "고친 줄")
-        assertEquals(mapOf(day to "고친 줄"), sheet.read().journal)
+        sheet.saveJournal(day, "고친 줄\n둘째 줄")
+        assertEquals(mapOf(day to "고친 줄\n둘째 줄"), sheet.read().journal)
         sheet.saveJournal(day, "")
         assertTrue(sheet.read().journal.isEmpty())
     }

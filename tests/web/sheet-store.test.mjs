@@ -68,8 +68,8 @@ test('습관만 지우면 기록이 남고, 기록까지 지우면 다른 습관
 test('일기를 적고 고치고 지운다', async () => {
   const { store } = await setup();
   await store.saveJournal('2026-12-01', '=첫 줄');
-  await store.saveJournal('2026-12-01', '고친 줄');
-  assert.deepEqual([...(await store.read()).journal], [['2026-12-01', '고친 줄']]);
+  await store.saveJournal('2026-12-01', '고친 줄\n둘째 줄');
+  assert.deepEqual([...(await store.read()).journal], [['2026-12-01', '고친 줄\n둘째 줄']]);
   await store.saveJournal('2026-12-01', '');
   assert.equal((await store.read()).journal.size, 0);
 });

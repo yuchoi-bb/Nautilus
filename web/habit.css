@@ -188,6 +188,22 @@
   color: inherit;
   font: inherit;
   padding: 8px 10px;
+  min-width: 0;
+  resize: vertical;
+  /* 지원하는 브라우저에서는 쓰는 만큼 늘어난다 */
+  field-sizing: content;
+  min-height: 5em;
+  max-height: 14em;
+}
+
+.hb-journal-edit .hb-primary {
+  align-self: flex-end;
+  white-space: nowrap;
+}
+
+.hb-written-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .hb-written {

@@ -233,8 +233,9 @@ export function createHabitView({ store, onStatus = () => {} }) {
     let picked = todayKey.startsWith(prefix) ? todayKey : `${prefix}-01`;
 
     const dayRow = el('div', 'hb-days hb-journal-days');
-    const input = el('input', 'hb-input');
-    input.type = 'text';
+    // 이름은 한 줄 일기지만 엔터로 여러 줄을 쓸 수 있다.
+    const input = el('textarea', 'hb-input');
+    input.rows = 3;
     const saveBtn = el('button', 'hb-primary', '저장');
     const written = el('div', 'hb-written');
 
@@ -276,7 +277,7 @@ export function createHabitView({ store, onStatus = () => {} }) {
       }
       dayRow.append(row);
 
-      input.placeholder = `${Number(picked.slice(5, 7))}월 ${Number(picked.slice(8, 10))}일 — 기억할 한 줄`;
+      input.placeholder = `${Number(picked.slice(5, 7))}월 ${Number(picked.slice(8, 10))}일 — 간단히 남기기`;
       input.value = readDraft(picked) || entries.get(picked) || '';
 
       written.replaceChildren();
@@ -285,7 +286,7 @@ export function createHabitView({ store, onStatus = () => {} }) {
         .forEach(([key, text]) => {
           const line = el('div', 'hb-written-line');
           line.append(el('span', `hb-written-day${weekendClass(key)}`, String(Number(key.slice(8, 10)))));
-          line.append(el('span', null, text));
+          line.append(el('span', 'hb-written-text', text));
           line.onclick = () => {
             picked = key;
             refresh();

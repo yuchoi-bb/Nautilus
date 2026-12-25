@@ -131,8 +131,10 @@ fun HabitGridDialog(
             tonalElevation = 6.dp
         ) {
             Column(
+                // 일기가 길어져도 저장 버튼까지 내려갈 수 있게 창 전체를 스크롤한다.
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -394,12 +396,14 @@ private fun JournalSection(
             onDraftChange(pickedDate, it)
         },
         label = {
-            Text("${pickedDate.monthValue}월 ${pickedDate.dayOfMonth}일 — 기억할 한 줄")
+            Text("${pickedDate.monthValue}월 ${pickedDate.dayOfMonth}일 — 간단히 남기기")
         },
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),
-        maxLines = 3
+        // 이름은 한 줄 일기지만 엔터로 여러 줄을 쓸 수 있다.
+        minLines = 3,
+        maxLines = 8
     )
 
     Row(
@@ -438,9 +442,7 @@ private fun JournalSection(
                     )
                     Text(
                         text = entry.text,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
