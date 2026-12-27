@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nautilus 습관</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root {
+  --bg: #e9f0ee; --card: #fbfdfc; --ink: #15302f; --soft: #55706d; --line: #cfdcd8;
+  --sea: #0e6a69; --on-sea: #fff; --fire: #e4552b; --fire-in: #ffc247; --ash: #9aa9a6;
+  --stamp: #c9252d; --sky: #7cc6ee; --sky-ink: #0b4a6e; --pot: #c8653c; --pot-dark: #a64f2b;
+  --g0: #dfe8e4; --g1: #bce3bf; --g2: #78c585; --g3: #35995a; --g4: #12633a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1a1b; --card: #142628; --ink: #e2efec; --soft: #93aeaa; --line: #29413f;
+    --sea: #52bdb5; --on-sea: #06211f; --fire: #ff7446; --fire-in: #ffd166; --ash: #60736f;
+    --stamp: #ff5a5f; --sky: #4a9fce; --sky-ink: #eaf7ff; --pot: #c8653c; --pot-dark: #94472a;
+    --g0: #20383a; --g1: #1d5537; --g2: #2a7f4b; --g3: #45b36a; --g4: #8be8a0;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
+.page { max-width: 1080px; margin: 0 auto; padding: 20px 12px 48px; }
+header { display: flex; align-items: center; gap: 12px; padding: 0 4px 16px; }
+header div { flex: 1; min-width: 0; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0; letter-spacing: -.02em; }
+h2 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+p { margin: 0; }
+.soft { color: var(--soft); font-size: 13px; }
+.cols { display: grid; gap: 12px; }
+.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+@media (min-width: 900px) {
+  .page { padding: 32px 24px 64px; }
+  .cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+  .col { gap: 16px; }
+}
+section { background: var(--card); border-radius: 18px; padding: 16px 14px; min-width: 0; position: relative; }
+@media (min-width: 480px) { section { padding: 20px; } }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; min-height: 36px; }
+.nav { display: flex; align-items: center; gap: 2px; font-size: 14px; white-space: nowrap; }
+.nav button { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; line-height: 1; }
+.nav button:disabled { opacity: .25; }
+.btn { border-radius: 10px; padding: 9px 14px; font-weight: 600; border: 1px solid var(--line); white-space: nowrap; }
+.btn.main { background: var(--sea); border-color: var(--sea); color: var(--on-sea); }
+.btn.danger { color: var(--stamp); }
+@media (hover: hover) { .btn:hover, .nav button:hover:enabled { filter: brightness(.95); background-color: var(--g0); } .btn.main:hover { background: var(--sea); filter: brightness(1.08); } }
+.notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
+
+/* 하루 링 */
+.today { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; }
+.ring { position: relative; width: 132px; height: 132px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 12; stroke: var(--g0); }
+.ring .bar { stroke: var(--sea); stroke-linecap: round; transition: stroke-dashoffset .5s cubic-bezier(.2,.8,.2,1); }
+.ring b { position: absolute; inset: 0; display: grid; place-content: center; font-size: 34px; letter-spacing: -.02em; }
+.ring.full .bar { stroke: var(--g3); }
+.ring.party { animation: pop .7s cubic-bezier(.3,1.6,.5,1); }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.14) rotate(5deg); } 100% { transform: none; } }
+.bit { position: absolute; left: 82px; top: 120px; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; z-index: 2;
+  animation: fly 1.3s cubic-bezier(.15,.7,.4,1) forwards; }
+@keyframes fly { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+.checks { display: grid; gap: 6px; }
+.check { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 6px 10px; border-radius: 10px; text-align: left; border: 1px solid var(--line); min-width: 0; }
+.check i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ash); display: grid; place-content: center; }
+.check i svg { width: 12px; height: 12px; visibility: hidden; }
+.check[aria-pressed=true] { background: var(--g1); border-color: transparent; }
+.check[aria-pressed=true] i { background: var(--g4); border-color: var(--g4); }
+.check[aria-pressed=true] i svg { visibility: visible; }
+.check svg path { fill: none; stroke: var(--card); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.cheer { margin-top: 12px; font-weight: 600; min-height: 1.5em; }
+
+/* 주간 줄 + 불꽃 */
+.week { display: grid; gap: 4px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 25px); gap: 2px; align-items: center; min-height: 50px; }
+.row.head { min-height: 0; text-align: center; font-size: 12px; color: var(--soft); }
+.row.head .now { color: var(--ink); font-weight: 700; }
+.habit { display: flex; align-items: center; gap: 4px; text-align: left; min-width: 0; border-radius: 8px; height: 100%; }
+.habit .fl { flex: none; width: 38px; display: grid; place-items: center; }
+.habit b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.25; }
+.habit small { display: block; color: var(--soft); font-size: 12px; white-space: nowrap; }
+.flame .o { fill: var(--fire); stroke: var(--fire); stroke-width: 2; stroke-linejoin: round; }
+.flame .i { fill: var(--fire-in); }
+.flame.wait .o { fill: none; } .flame.wait .i { fill: none; }
+.flame.out .o { fill: var(--ash); stroke: var(--ash); } .flame.out .i { fill: var(--card); opacity: .45; }
+.cell { height: 34px; border-radius: 8px; background: var(--g0); display: grid; place-content: center; font-size: 12px; font-weight: 700; }
+.cell svg { width: 14px; height: 14px; }
+.cell path { fill: none; stroke: var(--card); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.cell.on { background: var(--g3); }
+.cell.rest { background: var(--sky); color: var(--sky-ink); }
+.cell.now { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); z-index: 1; }
+.cell:disabled { opacity: .4; }
+@media (min-width: 480px) { .row { grid-template-columns: minmax(0, 1fr) repeat(7, 36px); gap: 5px; } .habit { gap: 8px; } .habit b { font-size: 15px; } .cell { height: 36px; } }
+
+/* 잔디 */
+.grass { display: grid; grid-template-columns: 18px repeat(14, minmax(0, 1fr)); gap: 3px; max-width: 520px; }
+.grass span { font-size: 11px; line-height: 1; color: var(--soft); white-space: nowrap; align-self: center; }
+.sq { aspect-ratio: 1; border-radius: 4px; background: var(--g0); }
+.sq.l1 { background: var(--g1); } .sq.l2 { background: var(--g2); } .sq.l3 { background: var(--g3); } .sq.l4 { background: var(--g4); }
+.sq.rest { background: var(--sky); }
+.sq.sel { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); position: relative; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 12px 0 0; font-size: 12px; color: var(--soft); }
+.legend i { width: 12px; height: 12px; border-radius: 3px; } .legend i.rest { margin-left: 10px; }
+.day { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.day .top { margin-bottom: 8px; flex-wrap: wrap; }
+.day .checks { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+/* 화분 */
+.plants { display: flex; align-items: flex-end; justify-content: center; gap: 20px; }
+.plants figure { margin: 0; text-align: center; }
+.plants svg { display: block; margin: 0 auto; overflow: visible; }
+.plants .big svg { width: 176px; height: 208px; } .plants .small svg { width: 74px; height: 88px; }
+figcaption { font-size: 13px; margin-top: 6px; } figcaption b { display: block; font-size: 15px; }
+.small figcaption { color: var(--soft); font-size: 12px; } .small figcaption b { font-size: 13px; }
+.sway { transform-origin: 60px 108px; animation: sway 5s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+
+/* 도장판 */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tabs button { padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line); font-size: 14px; }
+.tabs [aria-pressed=true] { background: var(--ink); color: var(--card); border-color: var(--ink); font-weight: 600; }
+.board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; gap: 1px; background: var(--line); }
+.board > * { background: var(--card); }
+.board > span { text-align: center; font-size: 12px; color: var(--soft); padding: 5px 0; }
+.slot { position: relative; aspect-ratio: 1; font-size: 11px; color: var(--soft); min-width: 0; }
+.slot > em { position: absolute; left: 5px; top: 3px; font-style: normal; line-height: 1.3; }
+.slot.now > em { color: var(--card); background: var(--ink); border-radius: 5px; padding: 0 4px; left: 3px; }
+.slot.now { box-shadow: inset 0 0 0 2px var(--ink); }
+.slot.rest { background: var(--sky); color: var(--sky-ink); }
+.slot.rest::after { content: "쉼"; display: block; padding-top: 10px; font-weight: 700; font-size: 13px; }
+.slot:disabled em { opacity: .45; }
+.slot[aria-pressed=true] > em { display: none; }
+.mark { position: absolute; inset: 6%; border: 2px solid var(--stamp); border-radius: 50%; color: var(--stamp); display: grid; place-content: center;
+  font-weight: 800; font-size: 11px; line-height: 1.1; text-align: center; transform: rotate(var(--t)); box-shadow: inset 0 0 0 1.5px var(--card), inset 0 0 0 2.5px var(--stamp); background: color-mix(in srgb, var(--stamp) 10%, var(--card)); }
+.mark.hit { animation: hit .34s cubic-bezier(.5,0,.9,.6) both; }
+@keyframes hit { 0% { transform: rotate(-24deg) scale(3.2); opacity: 0; } 65% { transform: rotate(var(--t)) scale(.86); opacity: 1; } 100% { transform: rotate(var(--t)); } }
+.board.thud { animation: thud .22s .22s; }
+@keyframes thud { 30% { transform: translate(2px, 4px); } 65% { transform: translate(-2px, -1px); } }
+.lift { z-index: 2; } .board.thud { overflow: visible; }
+.count { font-size: 14px; margin-top: 10px; } .count b { color: var(--stamp); font-size: 20px; }
+
+/* 이용권 */
+.tickets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ticket { border-radius: 10px; padding: 12px 4px; text-align: center; font-weight: 700; font-size: 14px; background: var(--sky); color: var(--sky-ink);
+  -webkit-mask: radial-gradient(circle at 0 50%, #0000 7px, #000 7.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 7px, #000 7.5px) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 50%, #0000 7px, #000 7.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 7px, #000 7.5px) right / 51% 100% no-repeat; }
+.ticket.used { background: var(--g0); color: var(--soft); font-weight: 500; }
+.rescue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.rescue p { flex: 1 1 180px; }
+
+/* 돌아보기 */
+.recap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; margin: 0; }
+.recap div { min-width: 0; } .recap dt { font-size: 13px; color: var(--soft); }
+.recap dd { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
+.recap small { display: block; font-size: 12px; font-weight: 400; color: var(--soft); letter-spacing: 0; line-height: 1.4; }
+
+dialog { border: 0; border-radius: 18px; background: var(--card); color: var(--ink); padding: 20px; width: min(360px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgb(5 20 20 / .5); }
+dialog input { width: 100%; margin: 12px 0 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ash); background: transparent; font-size: 16px; }
+dialog p { margin: 8px 0 16px; }
+.acts { display: flex; justify-content: flex-end; gap: 8px; } .acts .danger { margin-right: auto; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .bit { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div><h1 id="date"></h1><p class="soft" id="sub"></p></div>
+    <button class="btn main" data-act="add">습관 추가</button>
+  </header>
+  <div class="notice" id="notice" hidden></div>
+  <main class="cols" id="app"></main>
+</div>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script>
+'use strict';
+const KEY = 'nautilus-habits-v1', FREEZES = 3, WEEKS = 14;
+const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>';
+
+/* ── 날짜: 'YYYY-MM-DD' 문자열로 다룬다 ── */
+const pad = (n) => String(n).padStart(2, '0');
+const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toDate = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const add = (k, n) => { const d = toDate(k); d.setDate(d.getDate() + n); return toKey(d); };
+const dow = (k) => (toDate(k).getDay() + 6) % 7; // 월요일 = 0
+const monday = (k) => add(k, -dow(k));
+const monthOf = (k) => k.slice(0, 7);
+const addMonth = (m, n) => { const [y, mm] = m.split('-').map(Number); return toKey(new Date(y, mm - 1 + n, 1, 12)).slice(0, 7); };
+const daysIn = (m) => { const [y, mm] = m.split('-').map(Number); return new Date(y, mm, 0).getDate(); };
+const daysOf = (m) => Array.from({ length: daysIn(m) }, (_, i) => `${m}-${pad(i + 1)}`);
+const short = (k) => `${+k.slice(5, 7)}월 ${+k.slice(8)}일`;
+const label = (k) => `${short(k)} ${DAYS[dow(k)]}요일`;
+const monthName = (m) => `${+m.slice(5)}월`;
+
+/* ── 저장 ── data = { sample, habits:[{id,name,start}], done:{id:{날짜:1}}, rest:{날짜:1} } */
+let today = toKey(new Date());
+let canSave = true;
+let data = load() || sample();
+const view = { day: today, week: monday(today), month: monthOf(today), habit: null };
+let hit = null; // 방금 찍은 도장
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    return d && Array.isArray(d.habits) && d.done && d.rest ? d : null;
+  } catch { return null; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); canSave = true; } catch { canSave = false; }
+}
+
+/** 오늘을 기준으로 지난 석 달 치 예시를 만든다. */
+function sample() {
+  let seed = 20;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const m = addMonth(monthOf(today), -3);
+  const start = `${m}-${pad(Math.min(+today.slice(8), daysIn(m)))}`;
+  const restDay = add(today, -9);
+  // run: 최근 이어 온 날 수(쉬는 날은 빼고), miss: 최근 빠진 날 수
+  const plan = [
+    { name: '물 여섯 잔', rate: .86, run: 38, now: 1 },
+    { name: '30분 걷기', rate: .66, run: 13, now: 1 },
+    { name: '스트레칭', rate: .72, run: 4, now: 1 },
+    { name: '책 10쪽', rate: .6, run: 6, now: 0 },
+    { name: '일찍 자기', rate: .5, run: 8, now: 0, miss: 1 },
+  ];
+  const out = { sample: true, habits: [], done: {}, rest: { [restDay]: 1 } };
+  plan.forEach((p, i) => {
+    const id = `h${i + 1}`;
+    out.habits.push({ id, name: p.name, start });
+    const done = out.done[id] = {};
+    if (p.now) done[today] = 1;
+    const miss = p.miss || 0;
+    let left = p.run - p.now, k = add(today, -1 - miss);
+    for (; left > 0; k = add(k, -1)) if (k !== restDay) { done[k] = 1; left--; }
+    k = add(k, -1); // 이어 온 기록 바로 앞은 빠진 날
+    for (; k >= start; k = add(k, -1)) {
+      const weekend = dow(k) > 4 ? -.16 : dow(k) === 1 ? .14 : 0;
+      if (k !== restDay && rnd() < p.rate + weekend) done[k] = 1;
+    }
+  });
+  return out;
+}
+
+/* ── 계산 ── */
+const isDone = (id, k) => !!data.done[id]?.[k];
+const isRest = (k) => !!data.rest[k];
+const activeOn = (k) => data.habits.filter((h) => h.start <= k);
+const doneOn = (k) => data.habits.filter((h) => isDone(h.id, k)).length;
+const isPerfect = (k) => { const a = activeOn(k); return a.length > 0 && a.every((h) => isDone(h.id, k)); };
+const sum = (keys) => keys.reduce((n, k) => n + doneOn(k), 0);
+const restLeft = (m) => FREEZES - Object.keys(data.rest).filter((k) => monthOf(k) === m).length;
+const canRest = (k) => k <= today && !isRest(k) && activeOn(k).length > 0 && !isPerfect(k) && restLeft(monthOf(k)) > 0;
+
+/** 이어 온 날 수. 봐준 날은 세지 않고 건너뛴다. 오늘은 안 했어도 아직 끊긴 것이 아니다. */
+function streak(id, extraRest) {
+  let n = isDone(id, today) ? 1 : 0;
+  for (let k = add(today, -1); ; k = add(k, -1)) {
+    if (isDone(id, k)) n++;
+    else if (!isRest(k) && k !== extraRest) return n;
+  }
+}
+
+/** 이용권 한 장으로 되살릴 수 있는 가장 최근의 날 */
+function findRescue() {
+  for (let i = 1; i <= 7; i++) {
+    const k = add(today, -i);
+    if (!canRest(k)) continue;
+    const saved = data.habits.map((h) => ({ name: h.name, now: streak(h.id), then: streak(h.id, k) }))
+      .filter((s) => s.then - s.now >= 2).sort((a, b) => b.then - a.then);
+    if (saved.length) return { k, saved };
+  }
+  return null;
+}
+
+/* ── 그림 ── */
+function flame(n, state) {
+  const size = n ? Math.min(38, 15 + Math.sqrt(n) * 3.7) : 18;
+  return `<svg class="flame ${state}" width="${size.toFixed(1)}" height="${size.toFixed(1)}" viewBox="0 0 32 32" aria-hidden="true">
+    <path class="o" d="M17 2c1 6 9 9 9 17a10 10 0 0 1-20 0c0-4 2-6 4-9 1 2 2 3 3 3 2-3 1-7 4-11Z"/>
+    <path class="i" d="M16.500 16c.5 3 4 4 4 7.500a4.500 4.500 0 0 1-9 0c0-3 3.500-4 5-7.500Z"/></svg>`;
+}
+
+const STAGES = [['씨앗', 0], ['새싹', .06], ['줄기', .25], ['꽃', .55]];
+/** 한 달에 할 수 있는 횟수 중 얼마나 했는지로 단계를 정한다. */
+function growth(m) {
+  const count = sum(daysOf(m)), max = Math.max(1, daysIn(m) * data.habits.length);
+  const need = STAGES.map(([, r]) => Math.ceil(max * r));
+  let stage = 0;
+  need.forEach((n, i) => { if (i && count >= n) stage = i; });
+  const from = need[stage], to = need[stage + 1] ?? max;
+  return { count, stage, p: Math.min(1, (count - from) / Math.max(1, to - from)), next: stage < 3 ? to - count : 0 };
+}
+function plant({ stage, p }, m) {
+  const petals = ['#f08a9b', '#f3a23c', '#e8637a', '#a78bdb', '#f07f4f', '#5b9be0'][+m.slice(5) % 6];
+  const leaf = (x, y, dir, s) => `<path d="M0 0C6-10 18-10 24-3 17 5 7 6 0 0Z" fill="${dir > 0 ? '#4da75f' : '#3b9152'}" transform="translate(${x} ${y}) scale(${dir * s} ${s})"/>`;
+  let body = '';
+  if (stage === 0) {
+    body = `<ellipse cx="60" cy="${105 - p * 2}" rx="8" ry="6" fill="#8a5a33" transform="rotate(-18 60 105)"/><path d="M55 103q4-3 8-2" stroke="#c99a68" stroke-width="1.500" fill="none"/>`;
+  } else {
+    const h = stage === 1 ? 14 + p * 14 : stage === 2 ? 34 + p * 34 : 74;
+    const y = 108 - h;
+    body = `<path d="M60 110Q${stage > 1 ? 55 : 60} ${110 - h / 2} 60 ${y}" stroke="#3b9152" stroke-width="${stage > 1 ? 5 : 4}" fill="none" stroke-linecap="round"/>`;
+    if (stage === 1) body += leaf(60, y + 1, 1, .6 + p * .3) + leaf(60, y + 1, -1, .6 + p * .3);
+    else for (let i = 0; i < (stage === 2 ? 1 + Math.round(p * 2) : 3); i++) body += leaf(58, 98 - i * 19, 1, 1 - i * .14) + leaf(58, 92 - i * 19, -1, 1 - i * .14);
+    if (stage === 2) body += `<ellipse cx="60" cy="${y - 3}" rx="5" ry="7" fill="#64bd73"/>`;
+    if (stage === 3) {
+      const bloom = (x, yy, s) => `<g transform="translate(${x} ${yy}) scale(${s})">${Array.from({ length: 8 }, (_, i) => `<ellipse cy="-13" rx="6.500" ry="11" fill="${petals}" transform="rotate(${i * 45})"/>`).join('')}<circle r="7.500" fill="#ffd25e"/></g>`;
+      if (p > .3) body += `<path d="M58 70Q80 66 86 52" stroke="#3b9152" stroke-width="3.500" fill="none"/>` + bloom(87, 48, .55);
+      if (p > .65) body += `<path d="M58 78Q38 74 33 61" stroke="#3b9152" stroke-width="3.500" fill="none"/>` + bloom(32, 57, .5);
+      body += bloom(60, y - 2, .8 + p * .25);
+    }
+  }
+  return `<svg viewBox="0 0 120 144" aria-hidden="true"><g${stage ? ' class="sway"' : ''}>${stage ? body : ''}</g>
+    <ellipse cx="60" cy="108" rx="33" ry="6" fill="#5b3b26"/>${stage ? '' : body}
+    <path d="M28 112h64l-7 28a4 4 0 0 1-4 3H39a4 4 0 0 1-4-3Z" fill="var(--pot)"/><path d="M24 107a36 7 0 0 0 72 0v8a3 3 0 0 1-3 3H27a3 3 0 0 1-3-3Z" fill="var(--pot-dark)"/></svg>`;
+}
+
+/* ── 화면 ── */
+const checks = (habits, k, where) => `<div class="checks">${habits.map((h) =>
+  `<button class="check" data-act="toggle" data-id="${h.id}" data-day="${k}" data-k="${where}-${h.id}" aria-pressed="${isDone(h.id, k)}"><i>${TICK}</i><span>${esc(h.name)}</span></button>`).join('')}</div>`;
+
+function viewToday() {
+  const total = data.habits.length, n = doneOn(today), c = 2 * Math.PI * 56;
+  const text = n === total ? '오늘 습관을 모두 끝냈어요!' : n ? `${total - n}개 남았어요.` : '아직 시작 전이에요.';
+  return `<section id="today"><div class="top"><h2>오늘</h2></div><div class="today">
+    <div class="ring${n === total ? ' full' : ''}" id="ring" role="img" aria-label="오늘 ${total}개 중 ${n}개 완료">
+      <svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="56"/><circle class="bar" cx="66" cy="66" r="56" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - n / total)}"${n ? '' : ' style="stroke:none"'}/></svg><b>${n}/${total}</b></div>
+    ${checks(data.habits, today, 't')}</div><p class="cheer">${text}</p></section>`;
+}
+
+function viewWeek() {
+  const days = DAYS.map((_, i) => add(view.week, i));
+  const thisWeek = view.week === monday(today);
+  const rows = data.habits.map((h) => {
+    const n = streak(h.id), did = isDone(h.id, today);
+    const state = did ? 'lit' : n ? 'wait' : 'out';
+    const note = n ? `${n}일째` : Object.keys(data.done[h.id] || {}).length ? '끊겼어요' : '시작 전';
+    const cells = days.map((k) => {
+      const on = isDone(h.id, k), rest = !on && isRest(k);
+      return `<button class="cell${on ? ' on' : ''}${rest ? ' rest' : ''}${k === today ? ' now' : ''}" data-act="toggle" data-id="${h.id}" data-day="${k}" data-k="w-${h.id}-${dow(k)}" aria-pressed="${on}" aria-label="${esc(h.name)} ${label(k)}${rest ? ' 봐준 날' : ''}"${k > today ? ' disabled' : ''}>${on ? TICK : rest ? '쉼' : ''}</button>`;
+    }).join('');
+    return `<div class="row"><button class="habit" data-act="edit" data-id="${h.id}" data-k="e-${h.id}" title="이름 바꾸기 또는 삭제"><span class="fl">${flame(n, state)}</span><span><b>${esc(h.name)}</b><small>${note}</small></span></button>${cells}</div>`;
+  }).join('');
+  return `<section><div class="top"><h2>이번 주와 연속 기록</h2><div class="nav">
+      <button data-act="week" data-n="-1" data-k="wp" aria-label="지난주">‹</button><span>${thisWeek ? '이번 주' : `${+days[0].slice(5, 7)}/${+days[0].slice(8)}~${+days[6].slice(5, 7)}/${+days[6].slice(8)}`}</span>
+      <button data-act="week" data-n="1" data-k="wn" aria-label="다음 주"${thisWeek ? ' disabled' : ''}>›</button></div></div>
+    <div class="week"><div class="row head"><span></span>${days.map((k, i) => `<span class="${k === today ? 'now' : ''}">${DAYS[i]}</span>`).join('')}</div>${rows}</div>
+    <p class="soft" style="margin-top:10px">테두리만 있는 불꽃은 오늘 아직 안 한 습관이에요. 이름을 누르면 고칠 수 있어요.</p></section>`;
+}
+
+const levelOf = (k) => { const a = Math.max(activeOn(k).length, 1); return Math.min(4, Math.ceil(doneOn(k) / a * 4)); };
+function viewGrass() {
+  const start = add(monday(today), -7 * (WEEKS - 1));
+  const weeks = Array.from({ length: WEEKS }, (_, i) => add(start, i * 7));
+  let html = '<span></span>';
+  weeks.forEach((w, i) => { html += `<span>${i === 0 && monthOf(add(w, 14)) !== monthOf(w) ? '' : i === 0 || monthOf(w) !== monthOf(weeks[i - 1]) ? monthName(monthOf(w)) : ''}</span>`; });
+  DAYS.forEach((name, d) => {
+    html += `<span>${d % 2 ? '' : name}</span>`;
+    weeks.forEach((w) => {
+      const k = add(w, d);
+      if (k > today) { html += '<span></span>'; return; }
+      const n = doneOn(k);
+      html += `<button class="sq ${isRest(k) ? 'rest' : `l${levelOf(k)}`}${k === view.day ? ' sel' : ''}" data-act="pick" data-day="${k}" data-k="g-${k}" tabindex="${k === view.day ? 0 : -1}" title="${short(k)} · ${n}개" aria-label="${label(k)}, ${n}개 완료${isRest(k) ? ', 봐준 날' : ''}"></button>`;
+    });
+  });
+  const k = view.day, n = doneOn(k), a = data.habits.filter((h) => h.start <= k || isDone(h.id, k));
+  const list = a.length ? a : data.habits;
+  const rest = isRest(k) ? '<button class="btn" data-act="unrest" data-k="rest">봐주기 취소</button>'
+    : canRest(k) ? `<button class="btn" data-act="rest" data-day="${k}" data-k="rest">이 날 봐주기 (${restLeft(monthOf(k))}장 남음)</button>` : '';
+  return `<section><div class="top"><h2>최근 14주</h2></div><div class="grass" id="grass">${html}</div>
+    <p class="legend">적음 ${[0, 1, 2, 3, 4].map((l) => `<i class="sq l${l}"></i>`).join('')} 많음 <i class="sq rest"></i> 봐준 날</p>
+    <div class="day"><div class="top"><div><b>${label(k)}</b><p class="soft">${n ? `${n}개 해냈어요` : '해낸 습관이 없어요'}${isRest(k) ? ' · 봐준 날' : ''}</p></div>${rest}</div>${checks(list, k, 'd')}</div></section>`;
+}
+
+function viewPlant() {
+  const m = monthOf(today), last = addMonth(m, -1), g = growth(m), old = growth(last);
+  return `<section><div class="top"><h2>${monthName(m)} 화분</h2></div><div class="plants">
+    <figure class="small">${plant(old, last)}<figcaption><b>${monthName(last)}</b>${STAGES[old.stage][0]} · ${old.count}번</figcaption></figure>
+    <figure class="big">${plant(g, m)}<figcaption><b>${STAGES[g.stage][0]}</b>이번 달 ${g.count}번${g.next ? `, ${g.next}번 더 하면 ${STAGES[g.stage + 1][0]}` : ' 해내서 꽃이 폈어요'}</figcaption></figure></div></section>`;
+}
+
+function viewStamp() {
+  const h = data.habits.find((x) => x.id === view.habit) || data.habits[0], m = view.month, days = daysOf(m);
+  const n = days.filter((k) => isDone(h.id, k)).length;
+  const slots = days.map((k) => {
+    const on = isDone(h.id, k), now = hit === `${h.id}|${k}`;
+    return `<button class="slot${k === today ? ' now' : ''}${!on && isRest(k) ? ' rest' : ''}${now ? ' lift' : ''}" data-act="toggle" data-id="${h.id}" data-day="${k}" data-k="s-${k}" aria-pressed="${on}" aria-label="${esc(h.name)} ${label(k)} 도장"${k > today ? ' disabled' : ''}><em>${+k.slice(8)}</em>${on ? `<span class="mark${now ? ' hit' : ''}" style="--t:${(+k.slice(8) * 37) % 29 - 18}deg">${+k.slice(8)}<br>참잘</span>` : ''}</button>`;
+  }).join('');
+  const blanks = '<i></i>'.repeat(dow(days[0])), tail = '<i></i>'.repeat((7 - (dow(days[0]) + days.length) % 7) % 7);
+  return `<section><div class="top"><h2>도장판</h2><div class="nav"><button data-act="month" data-n="-1" data-k="mp" aria-label="지난달">‹</button><span>${+m.slice(0, 4)}년 ${monthName(m)}</span>
+      <button data-act="month" data-n="1" data-k="mn" aria-label="다음 달"${m === monthOf(today) ? ' disabled' : ''}>›</button></div></div>
+    <div class="tabs">${data.habits.map((x) => `<button data-act="tab" data-id="${x.id}" data-k="tab-${x.id}" aria-pressed="${x === h}">${esc(x.name)}</button>`).join('')}</div>
+    <div class="board${hit?.startsWith(`${h.id}|${m}`) ? ' thud' : ''}">${DAYS.map((d) => `<span>${d}</span>`).join('')}${blanks}${slots}${tail}</div>
+    <p class="count">${m === monthOf(today) ? '이번 달' : monthName(m)} 도장 <b>${n}</b>개</p></section>`;
+}
+
+function viewRest() {
+  const m = monthOf(today), used = Object.keys(data.rest).filter((k) => monthOf(k) === m).sort(), r = findRescue();
+  const tickets = Array.from({ length: FREEZES }, (_, i) => used[i] ? `<div class="ticket used">${short(used[i])}</div>` : '<div class="ticket">봐주기</div>').join('');
+  let body;
+  if (r) {
+    const [s, ...more] = r.saved, day = r.k === add(today, -1) ? '어제' : short(r.k);
+    body = `<div class="rescue"><p>${day}를 봐주면 <b>${esc(s.name)}</b> ${s.then}일 기록이${more.length ? ` 다른 ${more.length}개와 함께` : ''} 다시 이어져요.</p><button class="btn main" data-act="rest" data-day="${r.k}" data-k="rescue">이용권 쓰기</button></div>`;
+  } else body = `<p class="soft">${restLeft(m) > 0 ? '빠진 날이 생기면 14주 달력에서 그날을 눌러 쓸 수 있어요.' : '이번 달 이용권을 다 썼어요.'}</p>`;
+  return `<section><div class="top"><h2>쉬는 날 봐주기</h2><span class="soft">이번 달 ${Math.max(0, restLeft(m))}장 남음</span></div><div class="tickets">${tickets}</div>${body}
+    <p class="soft" style="margin-top:10px">한 장이면 그날 모든 습관을 봐줘요. 달마다 3장이고 다음 달로 넘어가지 않아요.</p></section>`;
+}
+
+function viewRecap() {
+  const m = monthOf(today), last = addMonth(m, -1), d = +today.slice(8);
+  const keys = daysOf(m).slice(0, d), n = sum(keys), before = sum(daysOf(last).slice(0, d)), diff = n - before;
+  // 오늘은 아직 끝나지 않았으므로 다 했을 때만 요일 비교에 넣는다.
+  const rate = DAYS.map((_, i) => {
+    const ks = keys.filter((k) => dow(k) === i && (k !== today || isPerfect(k)));
+    const all = ks.reduce((s, k) => s + activeOn(k).length, 0);
+    return all ? sum(ks) / all : 0;
+  });
+  const best = Math.max(...rate), perfect = keys.filter(isPerfect).length;
+  return `<section><div class="top"><h2>${monthName(m)} 돌아보기</h2><span class="soft">1일~${d}일</span></div><dl class="recap">
+    <div><dt>해낸 횟수</dt><dd>${n}번</dd></div>
+    <div><dt>지난달 같은 기간보다</dt><dd>${diff ? `${Math.abs(diff)}번 ${diff > 0 ? '늘었어요' : '줄었어요'}` : '똑같아요'}<small>지난달 ${before}번</small></dd></div>
+    <div><dt>가장 잘되는 요일</dt><dd>${best ? `${DAYS[rate.indexOf(best)]}요일` : '아직 없어요'}${best ? `<small>${Math.round(best * 100)}% 해냄</small>` : ''}</dd></div>
+    <div><dt>하나도 안 빠뜨린 날</dt><dd>${perfect}일</dd></div></dl></section>`;
+}
+
+function render() {
+  const focus = document.activeElement?.dataset?.k;
+  $('date').textContent = label(today);
+  $('sub').textContent = data.habits.length ? `습관 ${data.habits.length}개를 기록하고 있어요` : '';
+  const notice = !canSave ? '<span>이 브라우저에 저장할 수 없어 창을 닫으면 기록이 사라져요.</span>'
+    : data.sample ? '<span>지금 보이는 습관과 기록은 예시예요.</span><button class="btn" data-act="clear">비우고 내 습관 시작</button>' : '';
+  $('notice').hidden = !notice;
+  $('notice').innerHTML = notice;
+  $('app').innerHTML = data.habits.length
+    ? `<div class="col">${viewToday()}${viewWeek()}${viewGrass()}</div><div class="col">${viewPlant()}${viewStamp()}${viewRest()}${viewRecap()}</div>`
+    : '<section><h2>첫 습관을 추가해 보세요</h2><p class="soft" style="margin:6px 0 14px">매일 할 수 있는 작은 것 하나면 충분해요.</p><button class="btn main" data-act="add">습관 추가</button></section>';
+  hit = null;
+  if (focus) document.querySelector(`[data-k="${focus}"]`)?.focus({ preventScroll: true });
+}
+
+function celebrate() {
+  $('ring').classList.add('party');
+  const colors = ['#e4552b', '#ffc247', '#35995a', '#7cc6ee', '#c9252d'];
+  for (let i = 0; i < 40; i++) {
+    const bit = document.createElement('i'), a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 130;
+    bit.className = 'bit';
+    bit.style.cssText = `background:${colors[i % 5]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r + 40}px;--r:${Math.random() * 720 - 360}deg`;
+    bit.onanimationend = () => bit.remove();
+    $('today').append(bit);
+  }
+  $('live').textContent = '오늘 습관을 모두 끝냈어요!';
+}
+
+/* ── 창 ── */
+function ask(html, onOk) {
+  const d = $('dlg');
+  d.innerHTML = `<form method="dialog">${html}</form>`;
+  d.onclose = () => { if (d.returnValue !== 'cancel') onOk(d.returnValue, d.querySelector('input')?.value.trim()); };
+  d.returnValue = 'cancel';
+  d.showModal();
+}
+const nameBox = (v = '') => `<input name="name" aria-label="습관 이름" placeholder="예: 물 여섯 잔" maxlength="20" required value="${esc(v)}">`;
+const CANCEL = '<button class="btn" value="cancel" formnovalidate>취소</button>';
+
+const actions = {
+  toggle({ id, day }) {
+    if (day > today) return;
+    const before = isPerfect(today), done = data.done[id] ||= {}, h = data.habits.find((x) => x.id === id);
+    if (done[day]) delete done[day];
+    else { done[day] = 1; hit = `${id}|${day}`; if (day < h.start) h.start = day; }
+    save(); render();
+    if (!before && isPerfect(today) && day === today) celebrate();
+  },
+  pick({ day }) { view.day = day; render(); },
+  tab({ id }) { view.habit = id; render(); },
+  week({ n }) { view.week = add(view.week, 7 * n); render(); },
+  month({ n }) { view.month = addMonth(view.month, +n); render(); },
+  rest({ day }) { if (canRest(day)) { data.rest[day] = 1; save(); render(); $('live').textContent = `${short(day)}을 봐줬어요`; } },
+  unrest() { delete data.rest[view.day]; save(); render(); },
+  add() {
+    ask(`<h2 id="dlg-title">습관 추가</h2>${nameBox()}<div class="acts"><button class="btn main" value="ok" style="order:2">추가</button>${CANCEL}</div>`, (_, name) => {
+      if (!name) return;
+      const id = `h${Date.now().toString(36)}`;
+      data.habits.push({ id, name, start: today });
+      data.done[id] = {};
+      save(); render();
+    });
+  },
+  edit({ id }) {
+    const h = data.habits.find((x) => x.id === id);
+    ask(`<h2 id="dlg-title">습관 고치기</h2>${nameBox(h.name)}<div class="acts"><button class="btn main" value="ok" style="order:2">저장</button><button class="btn danger" value="delete" formnovalidate>삭제</button>${CANCEL}</div>`, (how, name) => {
+      if (how === 'delete') {
+        ask(`<h2 id="dlg-title">${esc(h.name)} 삭제</h2><p>지난 기록도 모두 지워지고 되돌릴 수 없어요.</p><div class="acts"><button class="btn" value="cancel">취소</button><button class="btn danger" value="ok" style="margin:0">삭제</button></div>`, () => {
+          data.habits = data.habits.filter((x) => x !== h);
+          delete data.done[id];
+          save(); render();
+        });
+      } else if (name) { h.name = name; save(); render(); }
+    });
+  },
+  clear() {
+    ask('<h2 id="dlg-title">비우고 시작할까요?</h2><p>예시에 직접 표시한 기록도 함께 지워져요.</p><div class="acts"><button class="btn" value="cancel">취소</button><button class="btn main" value="ok">비우기</button></div>', () => {
+      data = { sample: false, habits: [], done: {}, rest: {} };
+      save(); render();
+    });
+  },
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (b) { newDay(); actions[b.dataset.act](b.dataset); }
+});
+// 잔디는 방향키로 옮겨 다닌다.
+document.addEventListener('keydown', (e) => {
+  const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!step || !e.target.closest?.('#grass')) return;
+  e.preventDefault();
+  const k = add(view.day, step), next = document.querySelector(`[data-k="g-${k}"]`);
+  if (next) { next.focus(); actions.pick({ day: k }); }
+});
+/** 켜 둔 채 자정을 넘기면 날짜를 새로 맞춘다. */
+function newDay() {
+  const now = toKey(new Date());
+  if (now === today) return;
+  today = now;
+  Object.assign(view, { day: now, week: monday(now), month: monthOf(now) });
+  render();
+}
+document.addEventListener('visibilitychange', newDay);
+setInterval(newDay, 60000);
+// 다른 탭에서 고친 것을 따라간다.
+addEventListener('storage', (e) => { if (e.key === KEY) { data = load() || data; render(); } });
+
+save();
+render();
+</script>
+</body>
+</html>
