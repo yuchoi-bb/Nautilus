@@ -42,6 +42,9 @@ import java.time.YearMonth
 /** 한 것(V) 표시 색 */
 private val DONE_COLOR = Color(0xFF2E7D32)
 
+/** 이용권으로 봐준 날 */
+private val REST_COLOR = Color(0xFF7CC6EE)
+
 /** 토요일 날짜 색 */
 private val SATURDAY_COLOR = Color(0xFF1565C0)
 /** 일요일 날짜 색 */
@@ -565,6 +568,7 @@ private fun HabitGrid(
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(
                                         when {
+                                            mark == null && date in state.rest -> REST_COLOR
                                             isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
                                             isFuture -> MaterialTheme.colorScheme.outline.copy(alpha = 0.06f)
                                             else -> Color.Transparent

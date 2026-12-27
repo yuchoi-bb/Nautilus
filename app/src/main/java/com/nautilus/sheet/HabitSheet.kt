@@ -7,21 +7,14 @@ import org.json.JSONObject
 import java.net.URLEncoder
 import java.time.LocalDate
 
-/** 시트에서 읽은 것 전부 */
-data class SheetData(
-    /** 시트에 적힌 차례 = 화면에 보이는 차례 */
-    val habits: List<String>,
-    val marks: Map<Pair<String, LocalDate>, HabitMarkState>,
-    val journal: Map<LocalDate, String>
-)
-
 /**
  * Nautilus의 기록을 담는 Google 스프레드시트.
  *
- * 탭 세 개를 쓴다. 웹의 web/sheet-store.js 와 같은 모양이어야 한다.
+ * 탭 네 개를 쓴다. 봐주기 말고는 웹의 web/sheet-store.js 와 같은 모양이어야 한다.
  *  - 습관: 이름                (줄 차례가 곧 화면 차례)
  *  - 기록: 날짜 | 습관 | 상태   (V = 한 것, X = 안 한 것, 비어 있으면 빈칸)
  *  - 일기: 날짜 | 내용
+ *  - 봐주기: 날짜             (이용권을 써서 봐준 날)
  *
  * 줄을 지울 때는 칸만 비운다. 줄 자체를 없애면 아래 줄 번호가 밀려,
  * 폰과 웹에서 동시에 고칠 때 엉뚱한 줄을 건드릴 수 있다.
@@ -35,7 +28,7 @@ class HabitSheet(private val api: GoogleApi, val id: String) {
     }
 
     fun read(): SheetData {
-        val (habitRows, markRows, journalRows) = readTabs(HABITS, MARKS, JOURNAL)
+        val (habitRows, markRows, journalRows, restRows) = readTabs(HABITS, MARKS, JOURNAL, REST)
 
         val marks = mutableMapOf<Pair<String, LocalDate>, HabitMarkState>()
         markRows.forEach { row ->
@@ -52,7 +45,8 @@ class HabitSheet(private val api: GoogleApi, val id: String) {
             val date = parseSheetDate(row[0]) ?: return@forEach
             if (row[1].isNotEmpty()) journal[date] = row[1]
         }
-        return SheetData(habitNames(habitRows), marks, journal)
+        val rest = restRows.mapNotNull { parseSheetDate(it[0]) }.toSet()
+        return SheetData(habitNames(habitRows), marks, journal, rest)
     }
 
     /** 칸 하나를 [state]로 맞춘다. null이면 빈칸으로 되돌린다. */
@@ -64,6 +58,16 @@ class HabitSheet(private val api: GoogleApi, val id: String) {
             // 하나라도 다른 상태로 남으면 다시 읽을 때 되돌아 보이므로 모두 맞춘다.
             matching.isNotEmpty() -> write(matching.map { "'$MARKS'!C${it.number}" to listOf(listOf(symbol)) })
             state != null -> append(MARKS, listOf(date.toString(), title, symbol))
+        }
+    }
+
+    /** 그날을 봐준 날로 하거나 취소한다. */
+    fun setRest(date: LocalDate, on: Boolean) {
+        val matching = readTabs(REST).single().filter { parseSheetDate(it[0]) == date }
+        when {
+            on && matching.isEmpty() -> append(REST, listOf(date.toString()))
+            !on && matching.isNotEmpty() ->
+                write(matching.map { "'$REST'!A${it.number}" to listOf(listOf("")) })
         }
     }
 
@@ -159,11 +163,13 @@ class HabitSheet(private val api: GoogleApi, val id: String) {
         const val HABITS = "습관"
         const val MARKS = "기록"
         const val JOURNAL = "일기"
+        const val REST = "봐주기"
 
         private val HEADERS = linkedMapOf(
             HABITS to listOf("습관"),
             MARKS to listOf("날짜", "습관", "상태"),
-            JOURNAL to listOf("날짜", "내용")
+            JOURNAL to listOf("날짜", "내용"),
+            REST to listOf("날짜")
         )
         private const val MIME = "application/vnd.google-apps.spreadsheet"
 

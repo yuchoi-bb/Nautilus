@@ -55,6 +55,7 @@ section { background: var(--card); border-radius: 18px; padding: 16px 14px; min-
 .btn.main { background: var(--sea); border-color: var(--sea); color: var(--on-sea); }
 .btn.danger { color: var(--stamp); }
 @media (hover: hover) { .btn:hover, .nav button:hover:enabled { filter: brightness(.95); background-color: var(--g0); } .btn.main:hover { background: var(--sea); filter: brightness(1.08); } }
+.appbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 12px; }
 .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
   border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
 
@@ -179,6 +180,11 @@ dialog p { margin: 8px 0 16px; }
     <div><h1 id="date"></h1><p class="soft" id="sub"></p></div>
     <button class="btn main" data-act="add">습관 추가</button>
   </header>
+  <nav class="appbar" id="appbar" hidden>
+    <button class="btn" data-act="app" data-type="grid">월간 기록·일기</button>
+    <button class="btn" data-act="app" data-type="refresh">새로고침</button>
+    <button class="btn" data-act="app" data-type="settings">설정</button>
+  </nav>
   <div class="notice" id="notice" hidden></div>
   <main class="cols" id="app"></main>
 </div>
@@ -208,10 +214,46 @@ const short = (k) => `${+k.slice(5, 7)}월 ${+k.slice(8)}일`;
 const label = (k) => `${short(k)} ${DAYS[dow(k)]}요일`;
 const monthName = (m) => `${+m.slice(5)}월`;
 
+/* ── 안드로이드 앱 연결 ──
+   앱 안에서는 기록이 Google 시트에 있다. 누른 것은 tell()로 앱에 알리고,
+   앱은 바뀐 내용을 receive()로 넘긴다. 브라우저에서는 localStorage를 쓴다. */
+const APP = window.NautilusApp;
+let seq = 0;      // 앱에 보낸 동작 번호
+let remote = {};  // 앱이 마지막으로 준 것
+function tell(type, more = {}) {
+  if (APP) APP.send(JSON.stringify({ type, seq: ++seq, ...more }));
+}
+function receive(next) {
+  if (next.seq < seq) return; // 방금 누른 것이 아직 반영되지 않은 옛 내용
+  const old = remote;
+  remote = next;
+  const fresh = next.data ? fromApp(next.data) : null;
+  // 이미 화면에 있는 내용이면 다시 그리지 않는다. 도장·축하 움직임이 끊기지 않는다.
+  if (data && fresh && canon(fresh) === canon(data) && old.message === next.message) return;
+  data = fresh;
+  if ($('dlg').open && !fresh) $('dlg').close('cancel');
+  render();
+}
+function fromApp({ habits, marks, rest }) {
+  const out = { habits: [], done: {}, skip: {}, rest: {} };
+  rest.forEach((k) => { out.rest[k] = 1; });
+  habits.forEach((name) => {
+    // 새로 받을 때도 같은 습관은 같은 id를 쓴다.
+    const id = data?.habits.find((h) => h.name === name)?.id || `h${++lastId}`;
+    const days = marks[name] || {};
+    out.done[id] = {}; out.skip[id] = {};
+    Object.keys(days).forEach((k) => { (days[k] === 'V' ? out.done : out.skip)[id][k] = 1; });
+    out.habits.push({ id, name, start: Object.keys(days).sort()[0] || today });
+  });
+  return out;
+}
+let lastId = 0;
+const canon = (d) => JSON.stringify([d.habits.map((h) => [h.name, Object.keys(d.done[h.id] || {}).sort(), Object.keys(d.skip?.[h.id] || {}).sort()]), Object.keys(d.rest).sort()]);
+
 /* ── 저장 ── data = { sample, habits:[{id,name,start}], done:{id:{날짜:1}}, rest:{날짜:1} } */
 let today = toKey(new Date());
 let canSave = true;
-let data = load() || sample();
+let data = APP ? null : load() || sample();
 const view = { day: today, week: monday(today), month: monthOf(today), habit: null };
 let hit = null; // 방금 찍은 도장
 
@@ -222,6 +264,7 @@ function load() {
   } catch { return null; }
 }
 function save() {
+  if (APP) return;
   try { localStorage.setItem(KEY, JSON.stringify(data)); canSave = true; } catch { canSave = false; }
 }
 
@@ -260,6 +303,7 @@ function sample() {
 
 /* ── 계산 ── */
 const isDone = (id, k) => !!data.done[id]?.[k];
+const isSkip = (id, k) => !!data.skip?.[id]?.[k]; // 월간 기록에서 X로 적은 날 (앱에서만)
 const isRest = (k) => !!data.rest[k];
 const activeOn = (k) => data.habits.filter((h) => h.start <= k);
 const doneOn = (k) => data.habits.filter((h) => isDone(h.id, k)).length;
@@ -354,7 +398,7 @@ function viewWeek() {
     const note = n ? `${n}일째` : Object.keys(data.done[h.id] || {}).length ? '끊겼어요' : '시작 전';
     const cells = days.map((k) => {
       const on = isDone(h.id, k), rest = !on && isRest(k);
-      return `<button class="cell${on ? ' on' : ''}${rest ? ' rest' : ''}${k === today ? ' now' : ''}" data-act="toggle" data-id="${h.id}" data-day="${k}" data-k="w-${h.id}-${dow(k)}" aria-pressed="${on}" aria-label="${esc(h.name)} ${label(k)}${rest ? ' 봐준 날' : ''}"${k > today ? ' disabled' : ''}>${on ? TICK : rest ? '쉼' : ''}</button>`;
+      return `<button class="cell${on ? ' on' : ''}${rest ? ' rest' : ''}${k === today ? ' now' : ''}" data-act="toggle" data-id="${h.id}" data-day="${k}" data-k="w-${h.id}-${dow(k)}" aria-pressed="${on}" aria-label="${esc(h.name)} ${label(k)}${rest ? ' 봐준 날' : ''}"${k > today ? ' disabled' : ''}>${on ? TICK : rest ? '쉼' : isSkip(h.id, k) ? '×' : ''}</button>`;
     }).join('');
     return `<div class="row"><button class="habit" data-act="edit" data-id="${h.id}" data-k="e-${h.id}" title="이름 바꾸기 또는 삭제"><span class="fl">${flame(n, state)}</span><span><b>${esc(h.name)}</b><small>${note}</small></span></button>${cells}</div>`;
   }).join('');
@@ -443,8 +487,18 @@ function viewRecap() {
 function render() {
   const focus = document.activeElement?.dataset?.k;
   $('date').textContent = label(today);
+  $('appbar').hidden = !APP;
+  document.querySelector('header [data-act=add]').hidden = !data;
+  if (!data) {
+    $('sub').textContent = '';
+    $('notice').hidden = true;
+    $('app').innerHTML = remote.error
+      ? `<section><h2>기록을 불러오지 못했어요</h2><p class="soft" style="margin:6px 0 14px">${esc(remote.error)}</p><button class="btn main" data-act="app" data-type="refresh">다시 불러오기</button></section>`
+      : '<section><p>기록을 불러오는 중이에요.</p></section>';
+    return;
+  }
   $('sub').textContent = data.habits.length ? `습관 ${data.habits.length}개를 기록하고 있어요` : '';
-  const notice = !canSave ? '<span>이 브라우저에 저장할 수 없어 창을 닫으면 기록이 사라져요.</span>'
+  const notice = remote.message ? `<span>${esc(remote.message)}</span>` : !canSave ? '<span>이 브라우저에 저장할 수 없어 창을 닫으면 기록이 사라져요.</span>'
     : data.sample ? '<span>지금 보이는 습관과 기록은 예시예요.</span><button class="btn" data-act="clear">비우고 내 습관 시작</button>' : '';
   $('notice').hidden = !notice;
   $('notice').innerHTML = notice;
@@ -480,11 +534,14 @@ const nameBox = (v = '') => `<input name="name" aria-label="습관 이름" place
 const CANCEL = '<button class="btn" value="cancel" formnovalidate>취소</button>';
 
 const actions = {
+  app({ type }) { tell(type); },
   toggle({ id, day }) {
     if (day > today) return;
     const before = isPerfect(today), done = data.done[id] ||= {}, h = data.habits.find((x) => x.id === id);
     if (done[day]) delete done[day];
     else { done[day] = 1; hit = `${id}|${day}`; if (day < h.start) h.start = day; }
+    if (data.skip?.[id]) delete data.skip[id][day];
+    tell('mark', { title: h.name, date: day, on: !!done[day] });
     save(); render();
     if (!before && isPerfect(today) && day === today) celebrate();
   },
@@ -492,14 +549,15 @@ const actions = {
   tab({ id }) { view.habit = id; render(); },
   week({ n }) { view.week = add(view.week, 7 * n); render(); },
   month({ n }) { view.month = addMonth(view.month, +n); render(); },
-  rest({ day }) { if (canRest(day)) { data.rest[day] = 1; save(); render(); $('live').textContent = `${short(day)}을 봐줬어요`; } },
-  unrest() { delete data.rest[view.day]; save(); render(); },
+  rest({ day }) { if (canRest(day)) { data.rest[day] = 1; tell('rest', { date: day, on: true }); save(); render(); $('live').textContent = `${short(day)}을 봐줬어요`; } },
+  unrest() { delete data.rest[view.day]; tell('rest', { date: view.day, on: false }); save(); render(); },
   add() {
     ask(`<h2 id="dlg-title">습관 추가</h2>${nameBox()}<div class="acts"><button class="btn main" value="ok" style="order:2">추가</button>${CANCEL}</div>`, (_, name) => {
-      if (!name) return;
+      if (!name || !data || data.habits.some((h) => h.name === name)) return;
       const id = `h${Date.now().toString(36)}`;
       data.habits.push({ id, name, start: today });
       data.done[id] = {};
+      tell('add', { title: name });
       save(); render();
     });
   },
@@ -510,9 +568,10 @@ const actions = {
         ask(`<h2 id="dlg-title">${esc(h.name)} 삭제</h2><p>지난 기록도 모두 지워지고 되돌릴 수 없어요.</p><div class="acts"><button class="btn" value="cancel">취소</button><button class="btn danger" value="ok" style="margin:0">삭제</button></div>`, () => {
           data.habits = data.habits.filter((x) => x !== h);
           delete data.done[id];
+          tell('delete', { title: h.name });
           save(); render();
         });
-      } else if (name) { h.name = name; save(); render(); }
+      } else if (name && !data.habits.some((x) => x.name === name)) { tell('rename', { title: h.name, to: name }); h.name = name; save(); render(); }
     });
   },
   clear() {
@@ -549,6 +608,7 @@ addEventListener('storage', (e) => { if (e.key === KEY) { data = load() || data;
 
 save();
 render();
+if (APP) APP.send(JSON.stringify({ type: 'ready', seq: 0 }));
 </script>
 </body>
 </html>

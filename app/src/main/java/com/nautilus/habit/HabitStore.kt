@@ -22,14 +22,13 @@ class HabitStore(context: Context) {
     }
 
     /**
-     * 격자를 시트·월 단위로 저장해 둔다.
+     * 시트 내용을 통째로 저장해 둔다.
      * 다음에 열 때 통신을 기다리지 않고 바로 보여주기 위한 것이다.
      */
-    fun loadCache(sheetId: String, month: String): String? =
-        prefs.getString("grid_${sheetId}_$month", null)
+    fun loadCache(sheetId: String): String? = prefs.getString("data_$sheetId", null)
 
-    fun saveCache(sheetId: String, month: String, json: String) {
-        prefs.edit().putString("grid_${sheetId}_$month", json).apply()
+    fun saveCache(sheetId: String, json: String) {
+        prefs.edit().putString("data_$sheetId", json).apply()
     }
 
     /**

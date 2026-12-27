@@ -11,8 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
@@ -21,6 +23,7 @@ import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
 import com.nautilus.reminder.NautilusReminder
 import com.nautilus.sheet.DRIVE_FILE_SCOPE
+import com.nautilus.ui.HabitPage
 import com.nautilus.ui.NautilusSettingsDialog
 import com.nautilus.habit.HabitGridDialog
 import com.nautilus.update.ApkUpdater
@@ -88,6 +91,7 @@ class MainActivity : ComponentActivity() {
     private fun NautilusApp() {
         val uiState by viewModel.uiState.collectAsState()
         var showSettings by remember { mutableStateOf(false) }
+        var showGrid by remember { mutableStateOf(false) }
 
         MaterialTheme {
             // 새 버전이 있으면 먼저 알린다.
@@ -118,7 +122,20 @@ class MainActivity : ComponentActivity() {
                 )
 
                 is AuthState.LoggedIn -> {
-                    HabitGridDialog(
+                    HabitPage(
+                        state = uiState.page,
+                        onAction = { action ->
+                            when (action.getString("type")) {
+                                "grid" -> showGrid = true
+                                "settings" -> showSettings = true
+                            }
+                            // 창만 여는 동작도 넘겨야 동작 번호가 페이지와 맞는다.
+                            viewModel.onPageAction(action)
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    if (showGrid) HabitGridDialog(
                         state = if (uiState.habitGridState is HabitGridState.Hidden) {
                             HabitGridState.Loading
                         } else {
@@ -135,7 +152,7 @@ class MainActivity : ComponentActivity() {
                         message = uiState.habitMessage,
                         onClearMessage = viewModel::clearHabitMessage,
                         onOpenSettings = { showSettings = true },
-                        onDismiss = { finish() }
+                        onDismiss = { showGrid = false }
                     )
 
                     if (showSettings) {

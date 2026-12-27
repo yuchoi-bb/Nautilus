@@ -32,7 +32,9 @@ sealed class HabitGridState {
         /** (습관 이름, 날짜) → 기록 */
         val marks: Map<Pair<String, LocalDate>, HabitMarkState>,
         /** 날짜 → 그날 한 줄 일기 */
-        val journal: Map<LocalDate, JournalEntry> = emptyMap()
+        val journal: Map<LocalDate, JournalEntry> = emptyMap(),
+        /** 이용권으로 봐준 날 */
+        val rest: Set<LocalDate> = emptySet()
     ) : HabitGridState()
     data class Error(val message: String) : HabitGridState()
 }

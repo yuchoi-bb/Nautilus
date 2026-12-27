@@ -137,7 +137,7 @@ class HabitSheetTest {
     @Test
     fun `처음에는 만들고 다음부터는 같은 시트를 쓴다`() {
         val sheet = open()
-        assertEquals(listOf("습관", "기록", "일기"), google.files[0].tabs.map { it.title })
+        assertEquals(listOf("습관", "기록", "일기", "봐주기"), google.files[0].tabs.map { it.title })
         assertEquals(sheet.id, open().id)
         assertEquals(1, google.files.size)
     }
@@ -199,6 +199,41 @@ class HabitSheetTest {
         assertEquals(mapOf(day to "고친 줄\n둘째 줄"), sheet.read().journal)
         sheet.saveJournal(day, "")
         assertTrue(sheet.read().journal.isEmpty())
+    }
+
+    @Test
+    fun addsRestTabToOldSheetAndKeepsRecords() {
+        open().setMark("운동", day, DONE)
+        google.files[0].tabs.removeAll { it.title == "봐주기" }
+        val sheet = open()
+        sheet.setRest(day, true)
+        sheet.setRest(day, true)
+        assertEquals(setOf(day), sheet.read().rest)
+        assertEquals(2, rows("봐주기").size)
+        sheet.setRest(day, false)
+        assertTrue(sheet.read().rest.isEmpty())
+        assertEquals(mapOf(("운동" to day) to DONE), sheet.read().marks)
+    }
+
+    @Test
+    fun localChangesMatchSheet() {
+        val sheet = open()
+        var local = SheetData()
+        fun both(change: SheetData.() -> SheetData, work: HabitSheet.() -> Unit) {
+            local = local.change()
+            sheet.work()
+            assertEquals(local, sheet.read())
+        }
+        listOf("가", "나", "다").forEach { both({ withHabit(it) }, { addHabit(it) }) }
+        both({ withMark("가", day, DONE) }, { setMark("가", day, DONE) })
+        both({ withMark("나", day, SKIPPED) }, { setMark("나", day, SKIPPED) })
+        both({ withRest(day, true) }, { setRest(day, true) })
+        both({ withJournal(day, "첫\n둘") }, { saveJournal(day, "첫\n둘") })
+        both({ reordered(listOf("다", "가")) }, { reorderHabits(listOf("다", "가")) })
+        assertEquals(local, SheetData.fromJson(JSONObject(local.toJson().toString())))
+        both({ renamed("가", "나") }, { renameHabit("가", "나") })
+        both({ without("나", true) }, { deleteHabit("나", true) })
+        both({ withJournal(day, "") }, { saveJournal(day, "") })
     }
 
     @Test

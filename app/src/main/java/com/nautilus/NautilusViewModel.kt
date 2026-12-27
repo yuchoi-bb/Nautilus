@@ -8,6 +8,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInAccount
 import com.nautilus.habit.HabitController
 import com.nautilus.habit.HabitDef
 import com.nautilus.habit.HabitGridState
+import com.nautilus.habit.HabitMarkState
 import com.nautilus.sheet.AccountTokenSource
 import com.nautilus.sheet.GoogleApi
 import com.nautilus.update.UpdateChecker
@@ -16,9 +17,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.time.LocalDate
 
 sealed class AuthState {
     object Loading : AuthState()
@@ -37,6 +41,8 @@ data class NautilusUiState(
     /** 기록이 담긴 Google 스프레드시트 */
     val sheetId: String? = null,
     val reminderEnabled: Boolean = true,
+    /** 첫 화면(index.html)에 넘길 JSON */
+    val page: String = "{}",
     /** 더 새로운 릴리즈가 있으면 그 정보 */
     val updateInfo: UpdateInfo? = null
 )
@@ -52,6 +58,9 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
     val uiState: StateFlow<NautilusUiState> = _uiState.asStateFlow()
 
     private val habits = HabitController(application, viewModelScope)
+
+    /** 페이지에서 받은 마지막 동작 번호. 되돌려 보내 페이지가 옛 내용을 걸러내게 한다. */
+    private val pageSeq = MutableStateFlow(0)
 
     init {
         _uiState.update {
@@ -71,6 +80,16 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
             habits.message.collect { text ->
                 _uiState.update { it.copy(habitMessage = text) }
             }
+        }
+        viewModelScope.launch {
+            combine(habits.data, habits.state, habits.message, pageSeq) { data, grid, message, seq ->
+                JSONObject()
+                    .put("data", data?.toJson()?.apply { remove("journal") })
+                    .put("error", (grid as? HabitGridState.Error)?.message)
+                    .put("message", message)
+                    .put("seq", seq)
+                    .toString()
+            }.collect { json -> _uiState.update { it.copy(page = json) } }
         }
         viewModelScope.launch {
             habits.habits.collect { list ->
@@ -125,6 +144,25 @@ class NautilusViewModel(application: Application) : AndroidViewModel(application
 
     fun dismissUpdate() {
         _uiState.update { it.copy(updateInfo = null) }
+    }
+
+    // ── 첫 화면 ──────────────────────────────────────────────────
+
+    /** index.html 에서 누른 것을 처리한다. */
+    fun onPageAction(action: JSONObject) {
+        val title = action.optString("title")
+        fun date() = LocalDate.parse(action.getString("date"))
+        when (action.getString("type")) {
+            // 새로 뜬 페이지는 번호를 0부터 다시 센다.
+            "ready" -> pageSeq.value = 0
+            "mark" -> habits.setMark(title, date(), if (action.getBoolean("on")) HabitMarkState.DONE else null)
+            "rest" -> habits.setRest(date(), action.getBoolean("on"))
+            "add" -> habits.add(title)
+            "rename" -> habits.rename(title, action.getString("to"))
+            "delete" -> habits.delete(title, alsoRecords = true)
+            "refresh" -> habits.refresh()
+        }
+        pageSeq.value = action.optInt("seq", pageSeq.value)
     }
 
     // ── 격자 (전부 컨트롤러로 넘긴다) ───────────────────────────

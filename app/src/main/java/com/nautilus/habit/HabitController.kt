@@ -3,6 +3,7 @@ package com.nautilus.habit
 import android.content.Context
 import com.nautilus.sheet.GoogleApi
 import com.nautilus.sheet.HabitSheet
+import com.nautilus.sheet.SheetData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,7 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.YearMonth
@@ -26,7 +26,14 @@ class HabitController(context: Context, private val scope: CoroutineScope) {
     val store = HabitStore(context)
 
     private val _state = MutableStateFlow<HabitGridState>(HabitGridState.Hidden)
+
+    /** 월간 격자에 보일 한 달 */
     val state: StateFlow<HabitGridState> = _state.asStateFlow()
+
+    private val _data = MutableStateFlow<SheetData?>(null)
+
+    /** 시트에 담긴 것 전부. 아직 못 읽었으면 null. */
+    val data: StateFlow<SheetData?> = _data.asStateFlow()
 
     /**
      * 사람에게 보여줄 알림 한 줄.
@@ -59,27 +66,64 @@ class HabitController(context: Context, private val scope: CoroutineScope) {
      */
     private val mutex = Mutex()
 
-    /** 화면을 먼저 바꿀 때마다 오른다. 읽는 사이 바뀌었는지 알아내는 데 쓴다. */
-    private var edits = 0
+    /** 시트에 있다고 확인된 것 */
+    private var confirmed: SheetData? = null
 
-    /** 가장 나중에 연 것만 화면에 올리기 위한 번호 */
-    private var openRequest = 0
+    /** 화면에는 이미 반영했지만 시트에는 아직 못 적은 것들. 누른 차례대로다. */
+    private val pending = mutableListOf<(SheetData) -> SheetData>()
+
+    private var month = YearMonth.now()
+    private var loadError: String? = null
+
+    /** 확인된 것 위에 아직 못 적은 것을 얹어 화면을 만든다. */
+    private fun publish() {
+        val now = confirmed?.let { base -> pending.fold(base) { data, change -> change(data) } }
+        _data.value = now
+        _habits.value = now?.habits.orEmpty().map { HabitDef(it) }
+        _state.value = when {
+            now != null -> HabitGridState.Loaded(
+                month = month,
+                habits = now.habits.map { HabitDef(it) },
+                marks = now.marks.filterKeys { YearMonth.from(it.second) == month },
+                journal = now.journal.filterKeys { YearMonth.from(it) == month }
+                    .mapValues { (date, text) -> JournalEntry(date, text) },
+                rest = now.rest
+            )
+            loadError != null -> HabitGridState.Error(loadError!!)
+            else -> HabitGridState.Loading
+        }
+    }
+
+    private fun confirm(session: Session, data: SheetData) {
+        confirmed = data
+        session.sheet?.let { store.saveCache(it.id, data.toJson().toString()) }
+        publish()
+    }
 
     fun clearMessage() {
         _message.value = null
     }
 
     fun signIn(email: String, api: GoogleApi) {
+        signOut()
         session = Session(email, api)
-        _sheetId.value = store.loadSheetId(email)
-        open()
+        val id = store.loadSheetId(email)
+        _sheetId.value = id
+        // 저장해 둔 게 있으면 먼저 보여주고, 뒤에서 조용히 새로 읽어 맞춘다.
+        confirmed = id?.let { store.loadCache(it) }
+            ?.let { runCatching { SheetData.fromJson(JSONObject(it)) }.getOrNull() }
+        refresh()
     }
 
     fun signOut() {
         session = null
+        confirmed = null
+        pending.clear()
+        month = YearMonth.now()
+        loadError = null
         _sheetId.value = null
-        _habits.value = emptyList()
         _message.value = null
+        publish()
         _state.value = HabitGridState.Hidden
     }
 
@@ -98,144 +142,110 @@ class HabitController(context: Context, private val scope: CoroutineScope) {
             }
         }
 
-    // ── 열기 ──────────────────────────────────────────────────────
+    // ── 읽기 ──────────────────────────────────────────────────────
 
-    /** 시트를 읽어 그달 격자를 만든다. */
-    fun open(month: YearMonth = YearMonth.now()) {
-        val session = session
-        if (session == null) {
-            _state.value = HabitGridState.Error("로그인이 필요합니다.")
-            return
-        }
-        val request = ++openRequest
-
+    /** 시트를 다시 읽는다. */
+    fun refresh() {
+        val session = session ?: return
+        loadError = null
+        publish()
         scope.launch {
-            // 저장해 둔 게 있으면 먼저 보여주고, 뒤에서 조용히 새로 읽어 맞춘다.
-            val cached = store.loadSheetId(session.email)?.let { readCache(it, month) }
-            _state.value = cached ?: HabitGridState.Loading
-            // 여기서 _habits 까지 덮으면 방금 바꾼 순서가 옛 순서로 되돌아간다.
-            if (cached != null && _habits.value.isEmpty()) _habits.value = cached.habits
-
-            while (true) {
-                val editsBefore = edits
-                val result = withSheet(session) { it.read() }
-                if (request != openRequest || session !== this@HabitController.session) return@launch
-                // 읽는 사이에 칸을 눌렀으면 읽은 것이 이미 옛것이다. 다시 읽는다.
-                if (result.isSuccess && editsBefore != edits) continue
-
-                result.onSuccess { data ->
-                    _sheetId.value = session.sheet?.id
-                    val loaded = HabitGridState.Loaded(
-                        month = month,
-                        habits = data.habits.map { HabitDef(it) },
-                        marks = data.marks.filterKeys { YearMonth.from(it.second) == month },
-                        journal = data.journal
-                            .filterKeys { YearMonth.from(it) == month }
-                            .mapValues { (date, text) -> JournalEntry(date, text) }
-                    )
-                    _state.value = loaded
-                    _habits.value = loaded.habits
-                    writeCache()
-                }.onFailure { error ->
-                    // 새로 읽기에 실패해도 저장해 둔 게 있으면 그걸 계속 보여준다.
-                    if (cached != null) {
-                        _message.value = "최신 기록을 불러오지 못해 저장된 내용을 보여줍니다. (${error.message})"
-                    } else {
-                        _state.value = HabitGridState.Error(
-                            error.message ?: "습관 기록을 불러오지 못했습니다."
-                        )
-                    }
+            val result = withSheet(session) { it.read() }
+            if (session !== this@HabitController.session) return@launch
+            result.onSuccess {
+                _sheetId.value = session.sheet?.id
+                confirm(session, it)
+            }.onFailure { error ->
+                if (confirmed != null) {
+                    _message.value = "최신 기록을 불러오지 못해 저장된 내용을 보여줍니다. (${error.message})"
+                } else {
+                    loadError = error.message ?: "습관 기록을 불러오지 못했습니다."
+                    publish()
                 }
-                return@launch
             }
         }
     }
 
-    /** 보는 달을 앞뒤로 옮긴다. 0이면 지금 달을 다시 읽는다. */
+    /** 월간 격자에서 보는 달을 앞뒤로 옮긴다. 0이면 시트를 다시 읽는다. */
     fun changeMonth(deltaMonths: Long) {
-        open(loadedMonth().plusMonths(deltaMonths))
+        month = month.plusMonths(deltaMonths)
+        if (deltaMonths == 0L) refresh() else publish()
     }
 
-    private fun loadedMonth(): YearMonth =
-        (_state.value as? HabitGridState.Loaded)?.month ?: YearMonth.now()
-
-    // ── 칸 누르기 ─────────────────────────────────────────────────
+    // ── 고치기 ────────────────────────────────────────────────────
 
     /**
-     * 빈칸 → 한 것(V) → 안 한 것(X) → 빈칸 순으로 돈다.
-     * 화면을 먼저 바꿔 바로 반응하게 하고, 통신이 실패하면 원래대로 되돌린다.
+     * 화면을 먼저 바꾸고([change]) 시트에 적는다([work]).
+     * 적지 못하면 그 변경만 빼서 화면을 되돌리고 이유를 알린다.
      */
-    fun toggle(habitTitle: String, date: LocalDate) {
-        // 아직 오지 않은 날은 기록할 수 없다.
-        if (date.isAfter(LocalDate.now())) return
-        val loaded = _state.value as? HabitGridState.Loaded ?: return
+    private fun edit(
+        change: (SheetData) -> SheetData,
+        work: (HabitSheet) -> Unit,
+        onSaved: () -> Unit = {}
+    ) {
         val session = session ?: return
-
+        if (confirmed == null) return
+        // 같은 람다가 재사용되어도 서로 다른 항목이 되도록 감싼다.
+        val item = object : (SheetData) -> SheetData {
+            override fun invoke(data: SheetData) = change(data)
+        }
+        pending += item
         _message.value = null
-        val before = loaded.marks[habitTitle to date]
-        val next = when (before) {
+        publish()
+
+        scope.launch {
+            val result = withSheet(session, work)
+            if (session !== this@HabitController.session) return@launch
+            pending -= item
+            result.onSuccess {
+                confirm(session, change(confirmed ?: return@launch))
+                onSaved()
+            }.onFailure {
+                publish()
+                _message.value = "저장하지 못했습니다. (${it.message})"
+            }
+        }
+    }
+
+    /** 빈칸 → 한 것(V) → 안 한 것(X) → 빈칸 순으로 돈다. */
+    fun toggle(habitTitle: String, date: LocalDate) {
+        val next = when (_data.value?.marks?.get(habitTitle to date)) {
             null -> HabitMarkState.DONE
             HabitMarkState.DONE -> HabitMarkState.SKIPPED
             HabitMarkState.SKIPPED -> null // 다시 빈칸으로
         }
-        edits++
-        showMark(habitTitle, date, next)
-
-        scope.launch {
-            withSheet(session) { it.setMark(habitTitle, date, next) }.onFailure { error ->
-                val current = _state.value as? HabitGridState.Loaded
-                // 그 사이 또 눌렀으면 나중 것이 결과를 정하므로 건드리지 않는다.
-                if (current != null && current.marks[habitTitle to date] == next) {
-                    showMark(habitTitle, date, before)
-                }
-                _message.value = error.message ?: "기록 변경 실패"
-            }
-        }
+        setMark(habitTitle, date, next)
     }
 
-    private fun showMark(title: String, date: LocalDate, mark: HabitMarkState?) {
-        val loaded = _state.value as? HabitGridState.Loaded ?: return
-        if (YearMonth.from(date) != loaded.month) return
-        val key = title to date
-        _state.value = loaded.copy(
-            marks = if (mark == null) loaded.marks - key else loaded.marks + (key to mark)
-        )
-        writeCache()
+    fun setMark(title: String, date: LocalDate, state: HabitMarkState?) {
+        // 아직 오지 않은 날은 기록할 수 없다.
+        if (date.isAfter(LocalDate.now())) return
+        edit({ it.withMark(title, date, state) }, { it.setMark(title, date, state) })
     }
 
-    // ── 습관 추가 / 이름 바꾸기 / 순서 / 지우기 ───────────────────
+    /** 이용권을 쓰거나 취소한다. 장수는 화면에서 센다. */
+    fun setRest(date: LocalDate, on: Boolean) =
+        edit({ it.withRest(date, on) }, { it.setRest(date, on) })
 
     fun add(title: String) {
         val clean = title.trim()
-        if (clean.isNotEmpty()) changeAndReload("습관 추가 실패") { it.addHabit(clean) }
+        if (clean.isNotEmpty()) edit({ it.withHabit(clean) }, { it.addHabit(clean) })
     }
 
     fun rename(oldTitle: String, newTitle: String) {
         val clean = newTitle.trim()
         if (clean.isEmpty() || clean == oldTitle) return
-        changeAndReload("이름 변경 실패") { it.renameHabit(oldTitle, clean) }
+        edit({ it.renamed(oldTitle, clean) }, { it.renameHabit(oldTitle, clean) })
     }
 
     /** 설정에서 화살표로 다 옮긴 다음 "저장"을 눌렀을 때 한 번에 적용한다. */
     fun applyOrder(titles: List<String>) {
-        if (titles.isNotEmpty()) changeAndReload("순서 저장 실패") { it.reorderHabits(titles) }
+        if (titles.isNotEmpty()) edit({ it.reordered(titles) }, { it.reorderHabits(titles) })
     }
 
     /** 기본은 습관 줄만 지우고 지난 기록은 시트에 남긴다. */
     fun delete(title: String, alsoRecords: Boolean = false) =
-        changeAndReload("습관 삭제 실패") { it.deleteHabit(title, alsoRecords) }
-
-    private fun changeAndReload(failMessage: String, work: (HabitSheet) -> Unit) {
-        val session = session ?: return
-        scope.launch {
-            withSheet(session, work)
-                .onSuccess {
-                    _message.value = null
-                    open(loadedMonth())
-                }
-                .onFailure { _message.value = it.message ?: failMessage }
-        }
-    }
+        edit({ it.without(title, alsoRecords) }, { it.deleteHabit(title, alsoRecords) })
 
     // ── 한 줄 일기 ────────────────────────────────────────────────
 
@@ -246,61 +256,10 @@ class HabitController(context: Context, private val scope: CoroutineScope) {
 
     /** 그날의 한 줄 일기를 저장한다. 빈 글로 저장하면 그날 기록을 지운다. */
     fun saveJournal(date: LocalDate, text: String) {
-        val session = session ?: return
         val clean = text.trim()
-
-        scope.launch {
-            withSheet(session) { it.saveJournal(date, clean) }
-                .onFailure { _message.value = it.message ?: "일기 저장 실패" }
-                .onSuccess {
-                    // 올라갔으니 임시 보관본은 지운다.
-                    store.saveJournalDraft(date.toString(), "")
-                    edits++
-                    val current = _state.value as? HabitGridState.Loaded ?: return@launch
-                    if (YearMonth.from(date) != current.month) return@launch
-                    _state.value = current.copy(
-                        journal = if (clean.isEmpty()) current.journal - date
-                        else current.journal + (date to JournalEntry(date, clean))
-                    )
-                    writeCache()
-                }
+        edit({ it.withJournal(date, clean) }, { it.saveJournal(date, clean) }) {
+            // 올라갔으니 임시 보관본은 지운다. 그 사이 더 쓴 글이 있으면 남긴다.
+            if (loadDraft(date)?.trim() == clean) saveDraft(date, "")
         }
     }
-
-    // ── 기기에 저장해 두기 ────────────────────────────────────────
-
-    private fun writeCache() {
-        val loaded = _state.value as? HabitGridState.Loaded ?: return
-        val id = _sheetId.value ?: return
-        val obj = JSONObject()
-            .put("habits", JSONArray(loaded.habits.map { it.title }))
-            .put("marks", JSONArray(loaded.marks.map { (key, mark) ->
-                JSONObject().put("t", key.first).put("d", key.second.toString()).put("s", mark.name)
-            }))
-            .put("journal", JSONArray(loaded.journal.values.map {
-                JSONObject().put("d", it.date.toString()).put("x", it.text)
-            }))
-        store.saveCache(id, loaded.month.toString(), obj.toString())
-    }
-
-    /** 기기에 저장해 둔 격자를 읽어온다. 없거나 깨졌으면 null. */
-    private fun readCache(id: String, month: YearMonth): HabitGridState.Loaded? =
-        runCatching {
-            val obj = JSONObject(store.loadCache(id, month.toString()) ?: return null)
-            val habits = obj.getJSONArray("habits")
-            HabitGridState.Loaded(
-                month = month,
-                habits = List(habits.length()) { HabitDef(habits.getString(it)) },
-                marks = obj.getJSONArray("marks").objects().associate {
-                    (it.getString("t") to LocalDate.parse(it.getString("d"))) to
-                        HabitMarkState.valueOf(it.getString("s"))
-                },
-                journal = obj.getJSONArray("journal").objects().associate {
-                    val date = LocalDate.parse(it.getString("d"))
-                    date to JournalEntry(date, it.getString("x"))
-                }
-            )
-        }.getOrNull()
-
-    private fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }
 }
